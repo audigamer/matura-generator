@@ -89,10 +89,23 @@ public class LatexRenderer : IMathVisitor<string, int>
         switch (node.Op)
         {
             case BinaryOperator.Equals:
+            case BinaryOperator.LessThan:
+            case BinaryOperator.GreaterThan:
+            case BinaryOperator.LessThanOrEqual:
+            case BinaryOperator.GreaterThanOrEqual:
             {
                 var left = node.Left.Accept(this, myPrec);
                 var right = node.Right.Accept(this, myPrec);
-                return $"{left} = {right}";
+                var opLatex = node.Op switch
+                {
+                    BinaryOperator.Equals => "=",
+                    BinaryOperator.LessThan => "<",
+                    BinaryOperator.GreaterThan => ">",
+                    BinaryOperator.LessThanOrEqual => "\\le",
+                    BinaryOperator.GreaterThanOrEqual => "\\ge",
+                    _ => throw new NotSupportedException()
+                };
+                return $"{left} {opLatex} {right}";
             }
 
             case BinaryOperator.Add:
@@ -178,7 +191,11 @@ public class LatexRenderer : IMathVisitor<string, int>
 
     private static int GetPrecedence(BinaryOperator op) => op switch
     {
-        BinaryOperator.Equals => PrecEquals,
+        BinaryOperator.Equals
+            or BinaryOperator.LessThan
+            or BinaryOperator.GreaterThan
+            or BinaryOperator.LessThanOrEqual
+            or BinaryOperator.GreaterThanOrEqual => PrecEquals,
         BinaryOperator.Add or BinaryOperator.Subtract => PrecAddSub,
         BinaryOperator.Multiply or BinaryOperator.Divide => PrecMulDiv,
         BinaryOperator.Power => PrecPower,

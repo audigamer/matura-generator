@@ -5,7 +5,7 @@ namespace MaturaGenerator.MathEngine.Parsing;
 /// <summary>
 /// Recursive descent parser supporting operator precedence and implicit multiplication.
 /// Precedence (lowest to highest):
-/// 1. Equals (=)
+/// 1. Comparison (=, <, >, <=, >=)
 /// 2. Add (+), Subtract (-)
 /// 3. Multiply (*), Divide (/) and Implicit Multiplication (juxtaposition)
 /// 4. Unary (+, -)
@@ -52,18 +52,32 @@ public class MathParser
 
     public MathNode ParseExpression()
     {
-        return ParseEquation();
+        return ParseComparison();
     }
 
-    // 1. Equation (=)
-    private MathNode ParseEquation()
+    // 1. Comparison (=, <, >, <=, >=)
+    private MathNode ParseComparison()
     {
         var node = ParseAddSub();
 
-        if (Match(TokenType.Equals))
+        while (Current.Type is TokenType.Equals
+            or TokenType.LessThan
+            or TokenType.GreaterThan
+            or TokenType.LessThanOrEqual
+            or TokenType.GreaterThanOrEqual)
         {
+            var op = Advance().Type switch
+            {
+                TokenType.Equals => BinaryOperator.Equals,
+                TokenType.LessThan => BinaryOperator.LessThan,
+                TokenType.GreaterThan => BinaryOperator.GreaterThan,
+                TokenType.LessThanOrEqual => BinaryOperator.LessThanOrEqual,
+                TokenType.GreaterThanOrEqual => BinaryOperator.GreaterThanOrEqual,
+                _ => throw new InvalidOperationException()
+            };
+
             var right = ParseAddSub();
-            node = new BinaryOpNode(BinaryOperator.Equals, node, right);
+            node = new BinaryOpNode(op, node, right);
         }
 
         return node;

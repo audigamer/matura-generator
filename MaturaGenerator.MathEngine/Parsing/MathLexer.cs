@@ -11,6 +11,10 @@ public enum TokenType
     Slash,      // /
     Caret,      // ^
     Equals,     // =
+    LessThan,   // <
+    GreaterThan,// >
+    LessThanOrEqual,    // <=
+    GreaterThanOrEqual, // >=
     LParen,     // (
     RParen,     // )
     EndOfFile
@@ -100,6 +104,28 @@ public class MathLexer
                     break;
                 case '=':
                     tokens.Add(new Token(TokenType.Equals, "=", symbolStart));
+                    break;
+                case '<':
+                    if (_pos < _text.Length && _text[_pos] == '=')
+                    {
+                        _pos++;
+                        tokens.Add(new Token(TokenType.LessThanOrEqual, "<=", symbolStart));
+                    }
+                    else
+                    {
+                        tokens.Add(new Token(TokenType.LessThan, "<", symbolStart));
+                    }
+                    break;
+                case '>':
+                    if (_pos < _text.Length && _text[_pos] == '=')
+                    {
+                        _pos++;
+                        tokens.Add(new Token(TokenType.GreaterThanOrEqual, ">=", symbolStart));
+                    }
+                    else
+                    {
+                        tokens.Add(new Token(TokenType.GreaterThan, ">", symbolStart));
+                    }
                     break;
                 case '(':
                     tokens.Add(new Token(TokenType.LParen, "(", symbolStart));

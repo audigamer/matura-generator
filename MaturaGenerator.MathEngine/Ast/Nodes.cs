@@ -129,7 +129,11 @@ public enum BinaryOperator
     Multiply,
     Divide,
     Power,
-    Equals
+    Equals,
+    LessThan,
+    GreaterThan,
+    LessThanOrEqual,
+    GreaterThanOrEqual
 }
 
 public class BinaryOpNode : MathNode
