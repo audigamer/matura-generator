@@ -19,6 +19,7 @@ public class ProblemTemplateController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ProblemTemplateViewModel model)
     {
+        ValidateStatements(model);
         ValidateRules(model);
 
         if (!ModelState.IsValid)
@@ -51,6 +52,7 @@ public class ProblemTemplateController(
             return NotFound();
         }
 
+        ValidateStatements(model);
         ValidateRules(model);
 
         if (!ModelState.IsValid)
@@ -73,6 +75,14 @@ public class ProblemTemplateController(
     {
         await templateService.DeleteTemplateAsync(id);
         return RedirectToAction(nameof(Index));
+    }
+
+    private void ValidateStatements(ProblemTemplateViewModel model)
+    {
+        if (!model.Statements.Any(s => !string.IsNullOrWhiteSpace(s)))
+        {
+            ModelState.AddModelError(nameof(model.Statements), "Въведете поне едно условие.");
+        }
     }
 
     private void ValidateRules(ProblemTemplateViewModel model)

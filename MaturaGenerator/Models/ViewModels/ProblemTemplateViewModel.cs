@@ -11,10 +11,8 @@ public class ProblemTemplateViewModel
     [Display(Name = "Заглавие")]
     public string Title { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Полето „{0}“ е задължително.")]
-    [MaxLength(300, ErrorMessage = "„{0}“ не може да бъде по-дълго от {1} символа.")]
-    [Display(Name = "Условие")]
-    public string Statement { get; set; } = string.Empty;
+    [Display(Name = "Условия")]
+    public List<string> Statements { get; set; } = new() { string.Empty };
 
     [Range(1, 12, ErrorMessage = "„{0}“ трябва да бъде между {1} и {2}.")]
     [Display(Name = "Клас")]

@@ -30,7 +30,11 @@
                         </span>
                     </td>
                     <td class="text-secondary" style="max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                        @item.Statement
+                        @(item.Statements.FirstOrDefault() ?? string.Empty)
+                        @if (item.Statements.Count > 1)
+                        {
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">+@(item.Statements.Count - 1)</span>
+                        }
                     </td>
                     <td class="text-muted small">@item.CreatedAt.ToLocalTime().ToString("g")</td>
                     <td class="pe-4 text-end text-nowrap">

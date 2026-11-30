@@ -16,12 +16,11 @@ public class ProblemTemplate
     [MaxLength(150)]
     public string Title { get; set; } = string.Empty;
 
-    // Statement is the text of the problem with the math structures inside.
+    // Statements are the possible phrasings of the problem with the math structures inside.
     // Math structures are inside square brackets.
-    // e.g. "Solve this quadratic equation: [@Ax^2 + @Bx * @C = 0]."
+    // e.g. ["Solve this quadratic equation: [@Ax^2 + @Bx * @C = 0]."]
     [Required]
-    [MaxLength(2000)]
-    public string Statement { get; set; } = string.Empty;
+    public List<string> Statements { get; set; } = new();
 
     [Range(1, 12)]
     public int TargetGrade { get; set; } = 7;

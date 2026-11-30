@@ -33,7 +33,9 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
         {
             Id = template.Id,
             Title = template.Title,
-            Statement = template.Statement,
+            Statements = template.Statements.Count > 0
+                ? template.Statements.ToList()
+                : new List<string> { string.Empty },
             TargetGrade = template.TargetGrade,
             Domains = template.Domains.Select(DomainInputModel.FromDomainEntity).ToList(),
             Rules = template.Rules.Select(r => r.Expression).ToList(),
@@ -46,7 +48,10 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
         var template = new ProblemTemplate
         {
             Title = model.Title,
-            Statement = model.Statement,
+            Statements = model.Statements
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s.Trim())
+                .ToList(),
             TargetGrade = model.TargetGrade,
             CreatedAt = DateTime.UtcNow,
             Domains = model.Domains.Select(d => d.ToDomainEntity()).ToList(),
@@ -76,7 +81,10 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
         }
 
         existing.Title = model.Title;
-        existing.Statement = model.Statement;
+        existing.Statements = model.Statements
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s.Trim())
+            .ToList();
         existing.TargetGrade = model.TargetGrade;
 
         existing.Domains.Clear();

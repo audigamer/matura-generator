@@ -98,10 +98,9 @@ namespace MaturaGenerator.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Statement")
+                    b.PrimitiveCollection<string>("Statements")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("TargetGrade")
                         .HasColumnType("int");

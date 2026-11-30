@@ -9,10 +9,27 @@
 </div>
 
 <div class="mb-3">
-    <label asp-for="Statement" class="form-label"></label>
-    <textarea asp-for="Statement" id="statementInput" class="form-control" rows="3"></textarea>
-    <span asp-validation-for="Statement" class="text-danger"></span>
-    <div class="form-text">Сложете математически структури в квадратни скоби <code>[...]</code>, като използвате константи с представка <code>@@</code> (напр. <code>@@A</code>, <code>@@B</code>).</div>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <label asp-for="Statements" class="form-label mb-0"></label>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="addStatementBtn">
+            + Добави условие
+        </button>
+    </div>
+    <div id="statementsContainer" class="border rounded p-3 bg-light">
+        @for (int i = 0; i < Math.Max(1, Model.Statements.Count); i++)
+        {
+            var value = i < Model.Statements.Count ? Model.Statements[i] : string.Empty;
+            <div class="statement-row d-flex gap-2 mb-2 align-items-start">
+                <textarea class="form-control statement-input" rows="2" name="Statements[@i]">@value</textarea>
+                <button type="button" class="btn btn-outline-danger btn-sm remove-statement-btn" style="@(Math.Max(1, Model.Statements.Count) <= 1 ? "display:none;" : "")">&times;</button>
+            </div>
+        }
+    </div>
+    <span asp-validation-for="Statements" class="text-danger"></span>
+    <div class="form-text">
+        Сложете математически структури в квадратни скоби <code>[...]</code>, като използвате константи с представка <code>@@</code> (напр. <code>@@A</code>, <code>@@B</code>).
+        За вариации на отделни думи или фрази използвайте спинтакс <code>{дума1|дума2}</code> (напр. <code>{Намерете|Пресметнете}</code>). При множество условия при генериране се избира едно произволно.
+    </div>
 </div>
 
 <div class="mb-3">

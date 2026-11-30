@@ -1,13 +1,17 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const input = document.getElementById('statementInput');
+    const statementsContainer = document.getElementById('statementsContainer');
+    const addStatementBtn = document.getElementById('addStatementBtn');
     const container = document.getElementById('domainsContainer');
     const emptyState = document.getElementById('emptyState');
     const template = document.getElementById('domainCardTemplate');
 
-    if (!input || !container || !template) return;
+    if (!statementsContainer || !container || !template) return;
 
     function sync() {
-        const matches = [...new Set((input.value.match(/@[a-zA-Z]/g) || []).map(m => m.slice(1)))];
+        const allTexts = [];
+        statementsContainer.querySelectorAll('.statement-input').forEach(el => allTexts.push(el.value));
+        const combinedText = allTexts.join(' ');
+        const matches = [...new Set((combinedText.match(/@[a-zA-Z]/g) || []).map(m => m.slice(1)))];
 
         if (emptyState) {
             emptyState.style.display = matches.length ? 'none' : 'block';
@@ -63,8 +67,57 @@ document.addEventListener("DOMContentLoaded", () => {
         card.querySelector('.type-select').addEventListener('change', () => updateTypeVisibility(card));
     });
 
-    input.addEventListener('input', sync);
-    sync(); // Run once on page load
+    // --- Statements Management ---
+    function reindexStatements() {
+        const rows = statementsContainer.querySelectorAll('.statement-row');
+        rows.forEach((row, idx) => {
+            const textarea = row.querySelector('.statement-input');
+            if (textarea) {
+                textarea.name = `Statements[${idx}]`;
+            }
+            const removeBtn = row.querySelector('.remove-statement-btn');
+            if (removeBtn) {
+                removeBtn.style.display = rows.length <= 1 ? 'none' : '';
+            }
+        });
+        sync();
+    }
+
+    if (addStatementBtn) {
+        addStatementBtn.addEventListener('click', () => {
+            const row = document.createElement('div');
+            row.className = 'statement-row d-flex gap-2 mb-2 align-items-start';
+            row.innerHTML = `
+                <textarea class="form-control statement-input" rows="2" placeholder="Алтернативна формулировка на условието..."></textarea>
+                <button type="button" class="btn btn-outline-danger btn-sm remove-statement-btn">&times;</button>
+            `;
+
+            const textarea = row.querySelector('.statement-input');
+            textarea.addEventListener('input', sync);
+
+            row.querySelector('.remove-statement-btn').addEventListener('click', () => {
+                row.remove();
+                reindexStatements();
+            });
+
+            statementsContainer.appendChild(row);
+            reindexStatements();
+            textarea.focus();
+        });
+    }
+
+    statementsContainer.querySelectorAll('.statement-input').forEach(textarea => {
+        textarea.addEventListener('input', sync);
+    });
+
+    statementsContainer.querySelectorAll('.remove-statement-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.target.closest('.statement-row').remove();
+            reindexStatements();
+        });
+    });
+
+    reindexStatements();
 
     // --- Rules Management ---
     const addRuleBtn = document.getElementById('addRuleBtn');

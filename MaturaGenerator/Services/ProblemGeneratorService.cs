@@ -13,6 +13,7 @@ namespace MaturaGenerator.Services;
 public class ProblemGeneratorService(IRuleEvaluator ruleEvaluator) : IProblemGeneratorService
 {
     private static readonly Regex MathBracketRegex = new(@"\[(.*?)\]", RegexOptions.Compiled);
+    private static readonly Regex SpintaxRegex = new(@"\{([^{}\[\]]*\|[^{}\[\]]*)\}", RegexOptions.Compiled);
     private const int MaxAttempts = 150;
 
     public GeneratedProblem Generate(ProblemTemplate template)
@@ -38,7 +39,8 @@ public class ProblemGeneratorService(IRuleEvaluator ruleEvaluator) : IProblemGen
     private GeneratedProblem GenerateInternal(ProblemTemplate template)
     {
         var assignments = ResolveValidAssignments(template);
-        var renderedStatement = RenderStatement(template.Statement, assignments);
+        var chosenStatement = PickStatement(template);
+        var renderedStatement = RenderStatement(chosenStatement, assignments);
 
         decimal expectedAnswer = GetExpectedAnswer(template.AnswerRule?.CorrectAnswerRule, assignments);
 
@@ -146,11 +148,41 @@ public class ProblemGeneratorService(IRuleEvaluator ruleEvaluator) : IProblemGen
         throw new ProblemGenerationException(ProblemGenerationError.UnsatisfiableRules);
     }
 
+    private static string PickStatement(ProblemTemplate template)
+    {
+        var candidates = template.Statements?
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+
+        if (candidates is null || candidates.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return candidates[Random.Shared.Next(candidates.Count)];
+    }
+
+    private static string ResolveSpintax(string input)
+    {
+        var result = input;
+        for (int i = 0; i < 10 && SpintaxRegex.IsMatch(result); i++)
+        {
+            result = SpintaxRegex.Replace(result, match =>
+            {
+                var options = match.Groups[1].Value.Split('|');
+                return options[Random.Shared.Next(options.Length)];
+            });
+        }
+
+        return result;
+    }
+
     private static string RenderStatement(
         string statement, 
         Dictionary<string, object> assignments)
     {
-        return MathBracketRegex.Replace(statement, match =>
+        var expanded = ResolveSpintax(statement);
+        return MathBracketRegex.Replace(expanded, match =>
         {
             var mathExpr = match.Groups[1].Value.Trim();
             var latex = RenderMathExpression(mathExpr, assignments);
