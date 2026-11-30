@@ -1,11 +1,12 @@
 using MaturaGenerator.Models;
 using MaturaGenerator.Models.AnswerRules;
 using MaturaGenerator.Models.DomainConstraints;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MaturaGenerator.Data;
 
-public class MaturaDbContext : DbContext
+public class MaturaDbContext : IdentityDbContext<ApplicationUser>
 {
     public MaturaDbContext(DbContextOptions<MaturaDbContext> options)
         : base(options)
