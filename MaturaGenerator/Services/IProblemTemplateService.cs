@@ -6,6 +6,7 @@ namespace MaturaGenerator.Services;
 public interface IProblemTemplateService
 {
     Task<IEnumerable<ProblemTemplate>> GetAllTemplatesAsync();
+    Task<List<ProblemTemplate>> GetAllTemplatesWithDetailsAsync();
     Task<ProblemTemplate?> GetTemplateByIdAsync(int id);
     Task<ProblemTemplateViewModel?> GetTemplateForEditAsync(int id);
     Task<int> CreateTemplateAsync(ProblemTemplateViewModel model);

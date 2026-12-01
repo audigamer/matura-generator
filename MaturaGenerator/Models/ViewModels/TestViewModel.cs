@@ -1,0 +1,32 @@
+namespace MaturaGenerator.Models.ViewModels;
+
+public class TestViewModel
+{
+    public Guid SessionId { get; init; }
+    public int TotalTimeSeconds { get; init; }
+    public int Score { get; init; }
+    public List<TestProblemViewModel> Problems { get; init; } = new();
+}
+
+public class TestProblemViewModel
+{
+    public int Index { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public int TargetGrade { get; init; }
+    public string RenderedText { get; init; } = string.Empty;
+    public GeneratedAnswerInput AnswerInput { get; init; } = null!;
+}
+
+public class TestAnswerCheckResult
+{
+    public bool Success { get; init; }
+    public bool IsCorrect { get; init; }
+    public decimal? CorrectAnswer { get; init; }
+    public int Score { get; init; }
+    public int TotalProblems { get; init; }
+    public int AnsweredCount { get; init; }
+    public bool IsCompleted { get; init; }
+    public bool TimeExpired { get; init; }
+    public int ElapsedSeconds { get; init; }
+    public string Message { get; init; } = string.Empty;
+}

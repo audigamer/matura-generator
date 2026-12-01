@@ -1,0 +1,149 @@
+@using MaturaGenerator.Models
+@model MaturaGenerator.Models.ViewModels.TestViewModel
+
+@{
+    ViewData["Title"] = "Тест по математика";
+}
+
+<div class="container py-4">
+    @if (Model.Problems.Count == 0)
+    {
+        <div class="alert alert-warning shadow-sm">
+            <h5 class="alert-heading">Няма налични задачи</h5>
+            <p class="mb-2">Не успяхме да генерираме задачи за теста. Проверете шаблоните в системата.</p>
+            <a asp-controller="ProblemTemplate" asp-action="Index" class="btn btn-outline-secondary btn-sm">Към задачите</a>
+        </div>
+    }
+    else
+    {
+        <div id="testHeader"
+             class="card shadow-sm border-0 sticky-top mb-4 bg-white"
+             style="top: 0.75rem; z-index: 1020;"
+             data-total-seconds="@Model.TotalTimeSeconds"
+             data-total-problems="@Model.Problems.Count">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+                <div>
+                    <h4 class="mb-0">Пробен тест</h4>
+                    <small class="text-muted">Всички @Model.Problems.Count задачи на една страница</small>
+                </div>
+
+                <div class="d-flex align-items-center gap-4">
+                    <div class="text-center">
+                        <div class="small text-muted">Точки</div>
+                        <div class="fs-5 fw-bold text-primary">
+                            <span id="testScore">@Model.Score</span> / @Model.Problems.Count
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <div class="small text-muted">Оценени</div>
+                        <div class="fs-5 fw-bold text-secondary">
+                            <span id="testAnswered">0</span> / @Model.Problems.Count
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <div class="small text-muted">Оставащо време</div>
+                        <div class="fs-5 fw-bold text-dark" id="testTimer">--:--</div>
+                    </div>
+                </div>
+
+                <div>
+                    <a asp-action="Start" class="btn btn-outline-primary btn-sm">Нов тест</a>
+                </div>
+            </div>
+        </div>
+
+        <div id="testSummary" class="alert alert-info shadow-sm d-none mb-4"></div>
+
+        <div class="d-flex flex-column gap-4">
+            @foreach (var problem in Model.Problems)
+            {
+                <div class="card shadow-sm border-0 test-problem-card" id="problemCard_@problem.Index">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary">Задача @(problem.Index + 1)</span>
+                            <span class="fw-semibold">@problem.Title</span>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                            @problem.TargetGrade клас
+                        </span>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <div class="fs-5 p-3 bg-light rounded border mb-4">
+                            @problem.RenderedText
+                        </div>
+
+                        <form class="test-problem-form"
+                              asp-controller="Test"
+                              asp-action="CheckProblem"
+                              method="post"
+                              data-problem-index="@problem.Index">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                            <input type="hidden" name="problemIndex" value="@problem.Index" />
+
+                            @switch (problem.AnswerInput)
+                            {
+                                case GeneratedAnswerInput.Slider slider:
+                                    var sliderId = $"answerSlider_{problem.Index}";
+                                    var sliderValId = $"sliderValue_{problem.Index}";
+                                    <label for="@sliderId" class="form-label d-flex justify-content-between">
+                                        <span>Изберете отговор:</span>
+                                        <span class="fw-bold fs-5 text-primary" id="@sliderValId">@slider.MinValue</span>
+                                    </label>
+                                    <input type="range"
+                                           class="form-range test-slider"
+                                           id="@sliderId"
+                                           name="answer"
+                                           min="@slider.MinValue"
+                                           max="@slider.MaxValue"
+                                           value="@slider.MinValue"
+                                           step="1"
+                                           data-target="#@sliderValId" />
+                                    <div class="d-flex justify-content-between text-muted small mb-3">
+                                        <span>@slider.MinValue</span>
+                                        <span>@slider.MaxValue</span>
+                                    </div>
+                                    break;
+
+                                case GeneratedAnswerInput.MultipleChoice multi:
+                                    <div class="row g-2 mb-3">
+                                        @{
+                                            char optionLetter = 'А';
+                                        }
+                                        @foreach (var option in multi.Choices)
+                                        {
+                                            var radioId = $"choice_{problem.Index}_{optionLetter}";
+                                            <div class="col-12 col-md-6">
+                                                <label class="d-flex align-items-center gap-2 p-2 px-3 border rounded bg-white shadow-sm h-100 m-0" for="@radioId">
+                                                    <input class="form-check-input flex-shrink-0 m-0"
+                                                           type="radio"
+                                                           name="answer"
+                                                           id="@radioId"
+                                                           value="@option"
+                                                           required />
+                                                    <span class="fw-bold text-secondary">@optionLetter)</span>
+                                                    <span class="fs-6">@option</span>
+                                                </label>
+                                            </div>
+                                            optionLetter++;
+                                        }
+                                    </div>
+                                    break;
+                            }
+
+                            <div class="d-flex align-items-center justify-content-between gap-3 mt-2">
+                                <button type="submit" class="btn btn-success px-4 test-submit-btn">Провери</button>
+                                <div class="test-problem-result flex-grow-1"></div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/test-runner.js" asp-append-version="true"></script>
+}

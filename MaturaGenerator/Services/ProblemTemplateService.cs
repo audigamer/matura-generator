@@ -15,6 +15,17 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
             .ToListAsync();
     }
 
+    public async Task<List<ProblemTemplate>> GetAllTemplatesWithDetailsAsync()
+    {
+        return await context.ProblemTemplates
+            .AsNoTracking()
+            .Include(t => t.Domains)
+            .Include(t => t.Rules)
+            .Include(t => t.AnswerRule)
+            .OrderBy(t => t.Id)
+            .ToListAsync();
+    }
+
     public async Task<ProblemTemplate?> GetTemplateByIdAsync(int id)
     {
         return await context.ProblemTemplates
