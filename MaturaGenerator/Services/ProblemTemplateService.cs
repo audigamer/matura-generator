@@ -11,6 +11,7 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
     {
         return await context.ProblemTemplates
             .AsNoTracking()
+            .Include(t => t.Groups)
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
     }
@@ -32,6 +33,7 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
             .Include(t => t.Domains)
             .Include(t => t.Rules)
             .Include(t => t.AnswerRule)
+            .Include(t => t.Groups)
             .FirstOrDefaultAsync(t => t.Id == id);
     }
 
@@ -50,12 +52,18 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
             TargetGrade = template.TargetGrade,
             Domains = template.Domains.Select(DomainInputModel.FromDomainEntity).ToList(),
             Rules = template.Rules.Select(r => r.Expression).ToList(),
-            AnswerRule = AnswersInputModel.FromAnswerEntity(template.AnswerRule)
+            AnswerRule = AnswersInputModel.FromAnswerEntity(template.AnswerRule),
+            SelectedGroupIds = template.Groups.Select(g => g.Id).ToList()
         };
     }
 
     public async Task<int> CreateTemplateAsync(ProblemTemplateViewModel model)
     {
+        var selectedGroupIds = model.SelectedGroupIds.Distinct().ToList();
+        var groups = selectedGroupIds.Count > 0
+            ? await context.ProblemGroups.Where(g => selectedGroupIds.Contains(g.Id)).ToListAsync()
+            : new List<ProblemGroup>();
+
         var template = new ProblemTemplate
         {
             Title = model.Title,
@@ -70,7 +78,8 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
                 .Where(r => !string.IsNullOrWhiteSpace(r))
                 .Select(r => new TemplateRule { Expression = r.Trim() })
                 .ToList(),
-            AnswerRule = model.AnswerRule.ToAnswerEntity()
+            AnswerRule = model.AnswerRule.ToAnswerEntity(),
+            Groups = groups
         };
 
         context.ProblemTemplates.Add(template);
@@ -84,6 +93,7 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
             .Include(t => t.Domains)
             .Include(t => t.Rules)
             .Include(t => t.AnswerRule)
+            .Include(t => t.Groups)
             .FirstOrDefaultAsync(t => t.Id == id);
 
         if (existing == null)
@@ -116,6 +126,17 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
         }
 
         existing.AnswerRule = model.AnswerRule.ToAnswerEntity();
+
+        var selectedGroupIds = model.SelectedGroupIds.Distinct().ToList();
+        var groups = selectedGroupIds.Count > 0
+            ? await context.ProblemGroups.Where(g => selectedGroupIds.Contains(g.Id)).ToListAsync()
+            : new List<ProblemGroup>();
+
+        existing.Groups.Clear();
+        foreach (var g in groups)
+        {
+            existing.Groups.Add(g);
+        }
 
         await context.SaveChangesAsync();
         return true;

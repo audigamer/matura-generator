@@ -37,3 +37,26 @@
     <input asp-for="TargetGrade" class="form-control" type="number" min="1" max="12" />
     <span asp-validation-for="TargetGrade" class="text-danger"></span>
 </div>
+
+@if (Model.AvailableGroups.Count > 0)
+{
+    <div class="mb-3">
+        <label asp-for="SelectedGroupIds" class="form-label"></label>
+        <div class="border rounded p-3 bg-light d-flex flex-wrap gap-3">
+            @foreach (var g in Model.AvailableGroups)
+            {
+                var groupId = int.Parse(g.Value);
+                var isChecked = Model.SelectedGroupIds.Contains(groupId);
+                <div class="form-check">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           name="SelectedGroupIds"
+                           value="@g.Value"
+                           id="grp_@g.Value"
+                           @(isChecked ? "checked" : "") />
+                    <label class="form-check-label" for="grp_@g.Value">@g.Text</label>
+                </div>
+            }
+        </div>
+    </div>
+}

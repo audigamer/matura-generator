@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MaturaGenerator.Models.ViewModels;
 
@@ -25,4 +26,9 @@ public class ProblemTemplateViewModel
     public List<string> Rules { get; set; } = new();
 
     public AnswersInputModel AnswerRule { get; set; } = new();
+
+    [Display(Name = "Групи")]
+    public List<int> SelectedGroupIds { get; set; } = new();
+
+    public List<SelectListItem> AvailableGroups { get; set; } = new();
 }

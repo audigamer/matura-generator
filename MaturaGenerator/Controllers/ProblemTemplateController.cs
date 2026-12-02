@@ -7,13 +7,21 @@ namespace MaturaGenerator.Controllers;
 
 public class ProblemTemplateController(
     IProblemTemplateService templateService,
+    IProblemGroupService groupService,
     IRuleEvaluator ruleEvaluator) : Controller
 {
     public async Task<IActionResult> Index() =>
         View(await templateService.GetAllTemplatesAsync());
 
     [HttpGet]
-    public IActionResult Create() => View(new ProblemTemplateViewModel());
+    public async Task<IActionResult> Create()
+    {
+        var model = new ProblemTemplateViewModel
+        {
+            AvailableGroups = await groupService.GetGroupSelectListAsync()
+        };
+        return View(model);
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -24,6 +32,7 @@ public class ProblemTemplateController(
 
         if (!ModelState.IsValid)
         {
+            model.AvailableGroups = await groupService.GetGroupSelectListAsync();
             return View(model);
         }
 
@@ -40,6 +49,7 @@ public class ProblemTemplateController(
             return NotFound();
         }
 
+        model.AvailableGroups = await groupService.GetGroupSelectListAsync();
         return View(model);
     }
 
@@ -57,6 +67,7 @@ public class ProblemTemplateController(
 
         if (!ModelState.IsValid)
         {
+            model.AvailableGroups = await groupService.GetGroupSelectListAsync();
             return View(model);
         }
 

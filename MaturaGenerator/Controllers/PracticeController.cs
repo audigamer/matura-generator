@@ -5,6 +5,7 @@ namespace MaturaGenerator.Controllers;
 
 public class PracticeController(
     IProblemTemplateService templateService,
+    IProblemGroupService groupService,
     IPracticeService practiceService): Controller
 {
     [HttpGet]
@@ -16,6 +17,16 @@ public class PracticeController(
 
         var practiceSession = practiceService.StartPracticeSession(template);
         return View(practiceSession);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GenerateFromGroup(int id)
+    {
+        var template = await groupService.PickRandomTemplateAsync(id);
+        if (template == null) return NotFound();
+
+        var practiceSession = practiceService.StartPracticeSession(template);
+        return View(nameof(Generate), practiceSession);
     }
 
     public IActionResult Check(Guid sessionId, decimal answer)

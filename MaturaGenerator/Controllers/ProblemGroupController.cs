@@ -1,0 +1,66 @@
+using MaturaGenerator.Models.ViewModels;
+using MaturaGenerator.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MaturaGenerator.Controllers;
+
+public class ProblemGroupController(IProblemGroupService groupService) : Controller
+{
+    public async Task<IActionResult> Index() =>
+        View(await groupService.GetAllGroupsAsync());
+
+    [HttpGet]
+    public async Task<IActionResult> Create() =>
+        View(await groupService.CreateEmptyViewModelAsync());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(ProblemGroupViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            var fresh = await groupService.CreateEmptyViewModelAsync();
+            model.AvailableTemplates = fresh.AvailableTemplates;
+            return View(model);
+        }
+
+        await groupService.CreateGroupAsync(model);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var model = await groupService.GetGroupForEditAsync(id);
+        if (model == null) return NotFound();
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, ProblemGroupViewModel model)
+    {
+        if (id != model.Id) return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            var fresh = await groupService.CreateEmptyViewModelAsync();
+            model.AvailableTemplates = fresh.AvailableTemplates;
+            return View(model);
+        }
+
+        var updated = await groupService.UpdateGroupAsync(id, model);
+        if (!updated) return NotFound();
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await groupService.DeleteGroupAsync(id);
+        return RedirectToAction(nameof(Index));
+    }
+}
