@@ -7,7 +7,7 @@ namespace MaturaGenerator.Controllers;
 public class TestController(ITestService testService) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Start()
+    public async Task<IActionResult> Start(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId))
@@ -15,7 +15,12 @@ public class TestController(ITestService testService) : Controller
             return Challenge();
         }
 
-        var testModel = await testService.StartTestAsync(userId);
+        var testModel = await testService.StartTestAsync(id, userId);
+        if (testModel == null)
+        {
+            return NotFound();
+        }
+
         return View(testModel);
     }
 

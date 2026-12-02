@@ -2,6 +2,8 @@ namespace MaturaGenerator.Models.ViewModels;
 
 public class TestViewModel
 {
+    public int TestTemplateId { get; init; }
+    public string Title { get; init; } = string.Empty;
     public Guid SessionId { get; init; }
     public int TotalTimeSeconds { get; init; }
     public int Score { get; init; }

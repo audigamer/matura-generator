@@ -1,0 +1,27 @@
+@model MaturaGenerator.Models.ViewModels.TestTemplateViewModel
+
+@{
+    ViewData["Title"] = "Нов тест";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h2 class="mb-4">Създаване на тест</h2>
+                <form asp-action="Create" method="post">
+                    <partial name="_TestTemplateForm" model="Model" />
+                    <div class="d-flex justify-content-between pt-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Отказ</a>
+                        <button type="submit" class="btn btn-primary px-4">Запази</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/test-template-editor.js" asp-append-version="true"></script>
+}

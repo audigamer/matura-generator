@@ -17,6 +17,8 @@ builder.Services.AddScoped<IProblemGeneratorService, ProblemGeneratorService>();
 builder.Services.AddScoped<IPracticeService, PracticeService>();
 builder.Services.AddScoped<ITestService, TestService>();
 builder.Services.AddScoped<IProblemTemplateService, ProblemTemplateService>();
+builder.Services.AddScoped<IProblemGroupService, ProblemGroupService>();
+builder.Services.AddScoped<ITestTemplateService, TestTemplateService>();
 
 builder.Services.AddControllersWithViews();
 

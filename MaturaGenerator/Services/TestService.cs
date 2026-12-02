@@ -5,44 +5,56 @@ using Microsoft.Extensions.Caching.Memory;
 namespace MaturaGenerator.Services;
 
 public class TestService(
-    IProblemTemplateService templateService,
+    ITestTemplateService testTemplateService,
     IProblemGeneratorService problemGenerator,
     IMemoryCache cache) : ITestService
 {
-    private const int SecondsPerProblem = 120;
     private const decimal PrecisionTolerance = 0.01m;
 
     private static string GetCacheKey(Guid sessionId) => $"test_session_{sessionId}";
 
-    public async Task<TestViewModel> StartTestAsync(string userId)
+    public async Task<TestViewModel?> StartTestAsync(int testTemplateId, string userId)
     {
-        var templates = await templateService.GetAllTemplatesWithDetailsAsync();
+        var testTemplate = await testTemplateService.GetByIdWithDetailsAsync(testTemplateId);
+        if (testTemplate == null)
+        {
+            return null;
+        }
+
         var generatedProblems = new List<TestProblemState>();
 
-        foreach (var template in templates)
+        foreach (var slot in testTemplate.Slots.OrderBy(s => s.OrderIndex))
         {
-            try
+            var candidates = slot.ProblemGroup.Templates
+                .OrderBy(_ => Random.Shared.Next())
+                .ToList();
+
+            foreach (var template in candidates)
             {
-                var problem = problemGenerator.Generate(template);
-                generatedProblems.Add(new TestProblemState
+                try
                 {
-                    Index = generatedProblems.Count,
-                    TemplateId = template.Id,
-                    Title = template.Title,
-                    TargetGrade = template.TargetGrade,
-                    RenderedText = problem.RenderedText,
-                    ExpectedAnswer = problem.ExpectedAnswer,
-                    AnswerInput = problem.AnswerInput
-                });
-            }
-            catch (ProblemGenerationException)
-            {
-                // Skip templates that fail to generate so the rest of the test still starts
+                    var problem = problemGenerator.Generate(template);
+                    generatedProblems.Add(new TestProblemState
+                    {
+                        Index = generatedProblems.Count,
+                        TemplateId = template.Id,
+                        Title = template.Title,
+                        TargetGrade = template.TargetGrade,
+                        RenderedText = problem.RenderedText,
+                        ExpectedAnswer = problem.ExpectedAnswer,
+                        AnswerInput = problem.AnswerInput
+                    });
+                    break;
+                }
+                catch (ProblemGenerationException)
+                {
+                    // Try the next template in the group if this one fails
+                }
             }
         }
 
         var sessionId = Guid.NewGuid();
-        var totalSeconds = Math.Max(SecondsPerProblem, generatedProblems.Count * SecondsPerProblem);
+        var totalSeconds = Math.Max(60, testTemplate.TimeLimitMinutes * 60);
         var timeLimit = TimeSpan.FromSeconds(totalSeconds);
 
         var state = new TestSessionState
@@ -58,6 +70,8 @@ public class TestService(
 
         return new TestViewModel
         {
+            TestTemplateId = testTemplate.Id,
+            Title = testTemplate.Title,
             SessionId = sessionId,
             TotalTimeSeconds = totalSeconds,
             Score = 0,
