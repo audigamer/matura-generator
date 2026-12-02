@@ -35,4 +35,7 @@ public class ProblemTemplate
     // Rules define what conditions hold across variables, Examples are
     // setting the problem's invariants and valid variable relationships.
     public virtual ICollection<TemplateRule> Rules { get; set; } = new List<TemplateRule>();
+
+    // Groups this template belongs to (many-to-many).
+    public virtual ICollection<ProblemGroup> Groups { get; set; } = new List<ProblemGroup>();
 }

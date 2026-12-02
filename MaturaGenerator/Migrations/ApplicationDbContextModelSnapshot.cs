@@ -152,6 +152,34 @@ namespace MaturaGenerator.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("MaturaGenerator.Models.ProblemGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("TargetGrade")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProblemGroups");
+                });
+
             modelBuilder.Entity("MaturaGenerator.Models.ProblemTemplate", b =>
                 {
                     b.Property<int>("Id")
@@ -201,6 +229,63 @@ namespace MaturaGenerator.Migrations
                     b.HasIndex("ProblemTemplateId");
 
                     b.ToTable("TemplateRules");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.TestSlot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProblemGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TestTemplateId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProblemGroupId");
+
+                    b.HasIndex("TestTemplateId");
+
+                    b.ToTable("TestSlots");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.TestTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TargetGrade")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TimeLimitMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TestTemplates");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -336,6 +421,21 @@ namespace MaturaGenerator.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ProblemGroupProblemTemplate", b =>
+                {
+                    b.Property<int>("GroupsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TemplatesId")
+                        .HasColumnType("int");
+
+                    b.HasKey("GroupsId", "TemplatesId");
+
+                    b.HasIndex("TemplatesId");
+
+                    b.ToTable("ProblemGroupProblemTemplate");
+                });
+
             modelBuilder.Entity("MaturaGenerator.Models.AnswerRules.CustomAnswerRule", b =>
                 {
                     b.HasBaseType("MaturaGenerator.Models.AnswerRules.AnswerRule");
@@ -425,6 +525,25 @@ namespace MaturaGenerator.Migrations
                     b.Navigation("ProblemTemplate");
                 });
 
+            modelBuilder.Entity("MaturaGenerator.Models.TestSlot", b =>
+                {
+                    b.HasOne("MaturaGenerator.Models.ProblemGroup", "ProblemGroup")
+                        .WithMany()
+                        .HasForeignKey("ProblemGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MaturaGenerator.Models.TestTemplate", "TestTemplate")
+                        .WithMany("Slots")
+                        .HasForeignKey("TestTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProblemGroup");
+
+                    b.Navigation("TestTemplate");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -476,6 +595,21 @@ namespace MaturaGenerator.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ProblemGroupProblemTemplate", b =>
+                {
+                    b.HasOne("MaturaGenerator.Models.ProblemGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MaturaGenerator.Models.ProblemTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplatesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MaturaGenerator.Models.ProblemTemplate", b =>
                 {
                     b.Navigation("AnswerRule");
@@ -483,6 +617,11 @@ namespace MaturaGenerator.Migrations
                     b.Navigation("Domains");
 
                     b.Navigation("Rules");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.TestTemplate", b =>
+                {
+                    b.Navigation("Slots");
                 });
 #pragma warning restore 612, 618
         }
