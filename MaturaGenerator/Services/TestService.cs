@@ -86,6 +86,41 @@ public class TestService(
         };
     }
 
+    public bool SaveDraft(Guid sessionId, string userId, int problemIndex, decimal answer)
+    {
+        if (!cache.TryGetValue(GetCacheKey(sessionId), out TestSessionState? state) || state == null)
+        {
+            return false;
+        }
+
+        lock (state.SyncLock)
+        {
+            if (state.IsFinished || !string.Equals(state.UserId, userId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (DateTimeOffset.UtcNow - state.StartedAt > state.TimeLimit)
+            {
+                return false;
+            }
+
+            if (problemIndex < 0 || problemIndex >= state.Problems.Count)
+            {
+                return false;
+            }
+
+            var problem = state.Problems[problemIndex];
+            if (problem.IsAnswered)
+            {
+                return false;
+            }
+
+            problem.UserAnswer = answer;
+            return true;
+        }
+    }
+
     public TestAnswerCheckResult CheckProblem(Guid sessionId, string userId, int problemIndex, decimal userAnswer)
     {
         if (!cache.TryGetValue(GetCacheKey(sessionId), out TestSessionState? state) || state == null)
@@ -111,7 +146,7 @@ public class TestService(
             var elapsed = DateTimeOffset.UtcNow - state.StartedAt;
             var elapsedSeconds = (int)elapsed.TotalSeconds;
 
-            if (elapsed > state.TimeLimit)
+            if (state.IsFinished || elapsed > state.TimeLimit)
             {
                 return new TestAnswerCheckResult
                 {
@@ -137,26 +172,26 @@ public class TestService(
             var problem = state.Problems[problemIndex];
             if (problem.IsAnswered)
             {
+                var alreadyCorrect = problem.IsCorrect!.Value;
                 return new TestAnswerCheckResult
                 {
                     Success = true,
-                    IsCorrect = problem.IsCorrect,
+                    IsCorrect = alreadyCorrect,
                     CorrectAnswer = problem.ExpectedAnswer,
                     Score = state.Score,
                     TotalProblems = state.Problems.Count,
                     AnsweredCount = state.AnsweredCount,
                     IsCompleted = state.AnsweredCount >= state.Problems.Count,
                     ElapsedSeconds = elapsedSeconds,
-                    Message = problem.IsCorrect
+                    Message = alreadyCorrect
                         ? "Тази задача вече е решена вярно."
                         : $"Тази задача вече е оценена. Верният отговор беше {problem.ExpectedAnswer}."
                 };
             }
 
             bool isCorrect = Math.Abs(problem.ExpectedAnswer - userAnswer) < PrecisionTolerance;
-            problem.IsAnswered = true;
-            problem.IsCorrect = isCorrect;
             problem.UserAnswer = userAnswer;
+            problem.IsCorrect = isCorrect;
 
             state.AnsweredCount++;
             if (isCorrect)
@@ -165,6 +200,10 @@ public class TestService(
             }
 
             bool isCompleted = state.AnsweredCount >= state.Problems.Count;
+            if (isCompleted)
+            {
+                state.IsFinished = true;
+            }
 
             return new TestAnswerCheckResult
             {
@@ -179,6 +218,87 @@ public class TestService(
                 Message = isCorrect
                     ? "Верен отговор! (+1 точка)"
                     : $"Грешен отговор. Верният отговор е {problem.ExpectedAnswer}."
+            };
+        }
+    }
+
+    public TestFinishResult FinishTest(
+        Guid sessionId,
+        string userId,
+        bool timeExpired,
+        IReadOnlyDictionary<int, decimal>? pendingDrafts = null)
+    {
+        if (!cache.TryGetValue(GetCacheKey(sessionId), out TestSessionState? state) || state == null)
+        {
+            return new TestFinishResult
+            {
+                Success = false,
+                Message = "Тестовата сесия не беше намерена или е изтекла."
+            };
+        }
+
+        lock (state.SyncLock)
+        {
+            if (!string.Equals(state.UserId, userId, StringComparison.Ordinal))
+            {
+                return new TestFinishResult
+                {
+                    Success = false,
+                    Message = "Нямате достъп до тази тестова сесия."
+                };
+            }
+
+            var elapsed = DateTimeOffset.UtcNow - state.StartedAt;
+            var elapsedSeconds = Math.Min((int)state.TimeLimit.TotalSeconds, (int)elapsed.TotalSeconds);
+            bool isExpired = timeExpired || elapsed > state.TimeLimit;
+
+            if (!state.IsFinished)
+            {
+                if (pendingDrafts != null)
+                {
+                    foreach (var (idx, draftVal) in pendingDrafts)
+                    {
+                        if (idx >= 0 && idx < state.Problems.Count && !state.Problems[idx].IsAnswered)
+                        {
+                            state.Problems[idx].UserAnswer = draftVal;
+                        }
+                    }
+                }
+
+                foreach (var problem in state.Problems)
+                {
+                    if (!problem.IsAnswered && problem.UserAnswer.HasValue)
+                    {
+                        bool isCorrect = Math.Abs(problem.ExpectedAnswer - problem.UserAnswer.Value) < PrecisionTolerance;
+                        problem.IsCorrect = isCorrect;
+                        state.AnsweredCount++;
+                        if (isCorrect)
+                        {
+                            state.Score++;
+                        }
+                    }
+                }
+
+                state.IsFinished = true;
+            }
+
+            return new TestFinishResult
+            {
+                Success = true,
+                Score = state.Score,
+                TotalProblems = state.Problems.Count,
+                AnsweredCount = state.AnsweredCount,
+                ElapsedSeconds = elapsedSeconds,
+                TimeExpired = isExpired,
+                Message = isExpired ? "Времето изтече!" : "Тестът е завършен!",
+                Problems = state.Problems.Select(p => new TestProblemSummaryDto
+                {
+                    Index = p.Index,
+                    IsAnswered = p.IsAnswered,
+                    IsCorrect = p.IsCorrect == true,
+                    CorrectAnswer = p.ExpectedAnswer,
+                    UserAnswer = p.UserAnswer
+                }).ToList()
             };
         }
     }

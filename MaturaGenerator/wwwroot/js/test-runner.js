@@ -2,15 +2,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const header = document.getElementById('testHeader');
     if (!header) return;
 
+    const sessionId = header.dataset.sessionId;
+    const saveDraftUrl = header.dataset.saveDraftUrl;
+    const finishUrl = header.dataset.finishUrl;
+    const totalProblems = parseInt(header.dataset.totalProblems || '0', 10);
+    const totalSeconds = parseInt(header.dataset.totalSeconds || '0', 10);
+
     const scoreEl = document.getElementById('testScore');
     const answeredEl = document.getElementById('testAnswered');
     const timerEl = document.getElementById('testTimer');
     const summaryEl = document.getElementById('testSummary');
-    const totalProblems = parseInt(header.dataset.totalProblems || '0', 10);
+    const finishBtn = document.getElementById('finishTestBtn');
+    const modalEl = document.getElementById('testResultModal');
+    const resultModal = modalEl ? new bootstrap.Modal(modalEl) : null;
 
-    let remainingSeconds = parseInt(header.dataset.totalSeconds || '0', 10);
+    let remainingSeconds = totalSeconds;
     let timerInterval = null;
     let testEnded = false;
+
+    const problemStates = Array.from({ length: totalProblems }, (_, idx) => ({
+        index: idx,
+        isAnswered: false,
+        isCorrect: false
+    }));
+
+    function getAntiForgeryToken() {
+        return document.querySelector('.test-problem-form input[name="__RequestVerificationToken"]')?.value || '';
+    }
 
     function formatTime(sec) {
         const clamped = Math.max(0, sec);
@@ -25,12 +43,157 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.disabled = true;
             });
         });
+        if (finishBtn) finishBtn.disabled = true;
     }
 
     function showSummary(message, alertClass) {
         if (!summaryEl) return;
         summaryEl.className = `alert ${alertClass} shadow-sm mb-4`;
         summaryEl.textContent = message;
+    }
+
+    function openResultsModal({ score, total, elapsedSeconds, timeExpired, problems }) {
+        if (!resultModal) return;
+
+        const headerEl = document.getElementById('resultModalHeader');
+        const titleEl = document.getElementById('resultModalTitle');
+        const modalScoreEl = document.getElementById('modalScore');
+        const modalAccuracyEl = document.getElementById('modalAccuracy');
+        const modalElapsedEl = document.getElementById('modalElapsed');
+        const progressBarEl = document.getElementById('modalProgressBar');
+        const breakdownEl = document.getElementById('modalProblemBreakdown');
+
+        const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+
+        if (headerEl && titleEl) {
+            headerEl.className = `modal-header text-white ${timeExpired ? 'bg-warning text-dark' : 'bg-success'}`;
+            titleEl.textContent = timeExpired ? 'Времето изтече!' : 'Тестът е завършен!';
+        }
+
+        if (modalScoreEl) modalScoreEl.textContent = `${score} / ${total}`;
+        if (modalAccuracyEl) modalAccuracyEl.textContent = `${percent}%`;
+        if (modalElapsedEl) modalElapsedEl.textContent = formatTime(elapsedSeconds);
+        if (progressBarEl) progressBarEl.style.width = `${percent}%`;
+
+        if (breakdownEl) {
+            breakdownEl.innerHTML = problems.map(p => {
+                let badgeClass = 'bg-secondary';
+                if (p.isAnswered) {
+                    badgeClass = p.isCorrect ? 'bg-success' : 'bg-danger';
+                }
+                return `<span class="badge ${badgeClass} fs-6 px-3 py-2">${p.index + 1}</span>`;
+            }).join('');
+        }
+
+        resultModal.show();
+    }
+
+    async function saveDraft(problemIndex, answerValue) {
+        if (testEnded || !saveDraftUrl || !sessionId) return;
+        const formData = new FormData();
+        formData.append('__RequestVerificationToken', getAntiForgeryToken());
+        formData.append('sessionId', sessionId);
+        formData.append('problemIndex', problemIndex);
+        formData.append('answer', answerValue);
+
+        try {
+            await fetch(saveDraftUrl, { method: 'POST', body: formData });
+        } catch {
+            // Silent fail for background draft save; Finish will also send current inputs
+        }
+    }
+
+    function collectUngradedDrafts() {
+        const drafts = [];
+        document.querySelectorAll('.test-problem-form').forEach(form => {
+            const idx = parseInt(form.dataset.problemIndex || '-1', 10);
+            if (idx < 0 || problemStates[idx]?.isAnswered) return;
+
+            const slider = form.querySelector('.test-slider');
+            if (slider && slider.dataset.touched === 'true') {
+                drafts.push({ index: idx, value: slider.value });
+                return;
+            }
+
+            const checkedRadio = form.querySelector('input[type="radio"]:checked');
+            if (checkedRadio) {
+                drafts.push({ index: idx, value: checkedRadio.value });
+            }
+        });
+        return drafts;
+    }
+
+    async function finishTest(timeExpired) {
+        if (testEnded) return;
+        testEnded = true;
+        if (timerInterval) clearInterval(timerInterval);
+
+        const drafts = collectUngradedDrafts();
+        lockAllForms();
+
+        const formData = new FormData();
+        formData.append('__RequestVerificationToken', getAntiForgeryToken());
+        formData.append('sessionId', sessionId);
+        formData.append('timeExpired', timeExpired ? 'true' : 'false');
+        drafts.forEach(d => {
+            formData.append(`drafts[${d.index}]`, d.value);
+        });
+
+        try {
+            const response = await fetch(finishUrl, { method: 'POST', body: formData });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const data = await response.json();
+            if (!data.success) {
+                showSummary(data.message || 'Грешка при приключване на теста.', 'alert-danger');
+                return;
+            }
+
+            if (scoreEl) scoreEl.textContent = data.score;
+            if (answeredEl) answeredEl.textContent = data.answeredCount;
+
+            data.problems.forEach(p => {
+                problemStates[p.index] = {
+                    index: p.index,
+                    isAnswered: p.isAnswered,
+                    isCorrect: p.isCorrect
+                };
+
+                const card = document.getElementById(`problemCard_${p.index}`);
+                const form = document.querySelector(`.test-problem-form[data-problem-index="${p.index}"]`);
+                const resultBox = form?.querySelector('.test-problem-result');
+
+                if (card && !card.classList.contains('border-success') && !card.classList.contains('border-danger')) {
+                    if (p.isAnswered) {
+                        card.classList.add('border', p.isCorrect ? 'border-success' : 'border-danger');
+                        if (resultBox) {
+                            const alertClass = p.isCorrect ? 'alert-success' : 'alert-danger';
+                            const msg = p.isCorrect
+                                ? 'Верен отговор! (+1 точка)'
+                                : `Грешен отговор. Верният отговор е ${p.correctAnswer}.`;
+                            resultBox.innerHTML = `<div class="alert ${alertClass} py-2 px-3 mb-0 small">${msg}</div>`;
+                        }
+                    } else if (resultBox && !resultBox.innerHTML.trim()) {
+                        resultBox.innerHTML = `<div class="alert alert-secondary py-2 px-3 mb-0 small">Няма подаден отговор. Верният отговор е ${p.correctAnswer}.</div>`;
+                    }
+                }
+            });
+
+            showSummary(
+                `${data.timeExpired ? 'Времето изтече!' : 'Тестът е завършен!'} Резултат: ${data.score} от ${data.totalProblems} точки.`,
+                data.timeExpired ? 'alert-warning' : 'alert-success'
+            );
+
+            openResultsModal({
+                score: data.score,
+                total: data.totalProblems,
+                elapsedSeconds: data.elapsedSeconds,
+                timeExpired: data.timeExpired,
+                problems: data.problems
+            });
+        } catch {
+            showSummary('Възникна грешка при предаването на теста.', 'alert-danger');
+        }
     }
 
     if (timerEl) {
@@ -46,24 +209,43 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (remainingSeconds <= 0) {
-                clearInterval(timerInterval);
-                testEnded = true;
-                lockAllForms();
-                showSummary(
-                    `Времето изтече! Краен резултат: ${scoreEl?.textContent ?? '0'} от ${totalProblems} точки.`,
-                    'alert-warning'
-                );
+                finishTest(true);
             }
         }, 1000);
+    }
+
+    if (finishBtn) {
+        finishBtn.addEventListener('click', () => {
+            finishTest(false);
+        });
     }
 
     document.querySelectorAll('.test-slider').forEach(slider => {
         const targetSelector = slider.dataset.target;
         const target = targetSelector ? document.querySelector(targetSelector) : null;
-        if (!target) return;
 
         slider.addEventListener('input', () => {
-            target.textContent = slider.value;
+            slider.dataset.touched = 'true';
+            if (target) target.textContent = slider.value;
+        });
+
+        slider.addEventListener('change', () => {
+            slider.dataset.touched = 'true';
+            const form = slider.closest('.test-problem-form');
+            const idx = form?.dataset.problemIndex;
+            if (idx !== undefined) {
+                saveDraft(idx, slider.value);
+            }
+        });
+    });
+
+    document.querySelectorAll('.test-problem-form input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const form = radio.closest('.test-problem-form');
+            const idx = form?.dataset.problemIndex;
+            if (idx !== undefined && radio.checked) {
+                saveDraft(idx, radio.value);
+            }
         });
     });
 
@@ -72,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             if (testEnded) return;
 
-            const idx = form.dataset.problemIndex;
+            const idx = parseInt(form.dataset.problemIndex || '-1', 10);
             const card = document.getElementById(`problemCard_${idx}`);
             const resultBox = form.querySelector('.test-problem-result');
             const controls = form.querySelectorAll('input, button');
@@ -100,13 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (data.timeExpired) {
-                    testEnded = true;
-                    if (timerInterval) clearInterval(timerInterval);
-                    lockAllForms();
-                    showSummary(
-                        `Времето изтече! Краен резултат: ${data.score} от ${data.totalProblems} точки.`,
-                        'alert-warning'
-                    );
+                    finishTest(true);
                     return;
                 }
 
@@ -116,6 +292,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     controls.forEach(el => { el.disabled = false; });
                     return;
+                }
+
+                if (idx >= 0 && idx < problemStates.length) {
+                    problemStates[idx] = {
+                        index: idx,
+                        isAnswered: true,
+                        isCorrect: data.isCorrect
+                    };
                 }
 
                 if (card) {
@@ -130,10 +314,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.isCompleted) {
                     testEnded = true;
                     if (timerInterval) clearInterval(timerInterval);
+                    if (finishBtn) finishBtn.disabled = true;
+
                     showSummary(
                         `Тестът е завършен! Резултат: ${data.score} от ${data.totalProblems} точки за ${formatTime(data.elapsedSeconds)}.`,
                         'alert-success'
                     );
+
+                    openResultsModal({
+                        score: data.score,
+                        total: data.totalProblems,
+                        elapsedSeconds: data.elapsedSeconds,
+                        timeExpired: false,
+                        problems: problemStates
+                    });
                 }
             } catch {
                 if (resultBox) {

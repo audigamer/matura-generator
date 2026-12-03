@@ -32,3 +32,24 @@ public class TestAnswerCheckResult
     public int ElapsedSeconds { get; init; }
     public string Message { get; init; } = string.Empty;
 }
+
+public class TestFinishResult
+{
+    public bool Success { get; init; }
+    public int Score { get; init; }
+    public int TotalProblems { get; init; }
+    public int AnsweredCount { get; init; }
+    public int ElapsedSeconds { get; init; }
+    public bool TimeExpired { get; init; }
+    public string Message { get; init; } = string.Empty;
+    public List<TestProblemSummaryDto> Problems { get; init; } = new();
+}
+
+public class TestProblemSummaryDto
+{
+    public int Index { get; init; }
+    public bool IsAnswered { get; init; }
+    public bool IsCorrect { get; init; }
+    public decimal CorrectAnswer { get; init; }
+    public decimal? UserAnswer { get; init; }
+}

@@ -10,6 +10,7 @@ public class TestSessionState
     public List<TestProblemState> Problems { get; init; } = new();
     public int Score { get; set; }
     public int AnsweredCount { get; set; }
+    public bool IsFinished { get; set; }
 }
 
 public class TestProblemState
@@ -21,7 +22,7 @@ public class TestProblemState
     public string RenderedText { get; init; } = string.Empty;
     public decimal ExpectedAnswer { get; init; }
     public GeneratedAnswerInput AnswerInput { get; init; } = null!;
-    public bool IsAnswered { get; set; }
-    public bool IsCorrect { get; set; }
     public decimal? UserAnswer { get; set; }
+    public bool? IsCorrect { get; set; }
+    public bool IsAnswered => IsCorrect.HasValue;
 }
