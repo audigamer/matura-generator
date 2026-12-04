@@ -1,5 +1,7 @@
+using MaturaGenerator.Data;
 using MaturaGenerator.Models.ViewModels;
 using MaturaGenerator.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MaturaGenerator.Controllers;
@@ -12,10 +14,12 @@ public class TestTemplateController(
         View(await testTemplateService.GetAllAsync());
 
     [HttpGet]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Create() =>
         View(await testTemplateService.CreateEmptyViewModelAsync());
 
     [HttpPost]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(TestTemplateViewModel model)
     {
@@ -35,6 +39,7 @@ public class TestTemplateController(
     }
 
     [HttpGet]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Edit(int id)
     {
         var model = await testTemplateService.GetForEditAsync(id);
@@ -44,6 +49,7 @@ public class TestTemplateController(
     }
 
     [HttpPost]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, TestTemplateViewModel model)
     {
@@ -67,6 +73,7 @@ public class TestTemplateController(
     }
 
     [HttpPost]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {

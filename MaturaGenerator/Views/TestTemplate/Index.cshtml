@@ -1,12 +1,17 @@
+@using MaturaGenerator.Data
 @model IEnumerable<MaturaGenerator.Models.TestTemplate>
 
 @{
     ViewData["Title"] = "Тестове";
+    bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="mb-0">Всички тестове</h2>
-    <a asp-action="Create" class="btn btn-primary">+ Нов тест</a>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Нов тест</a>
+    }
 </div>
 
 <div class="card shadow-sm border-0">
@@ -44,11 +49,14 @@
                                 Започни тест
                             </a>
                         }
-                        <a asp-action="Edit" asp-route-id="@test.Id" class="btn btn-outline-secondary btn-sm me-1">Редактиране</a>
-                        <form asp-action="Delete" asp-route-id="@test.Id" method="post" style="display:inline;"
-                              onsubmit="return confirm('Сигурни ли сте, че искате да изтриете този тест?');">
-                            <button type="submit" class="btn btn-outline-danger btn-sm">Изтриване</button>
-                        </form>
+                        @if (isAdmin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@test.Id" class="btn btn-outline-secondary btn-sm me-1">Редактиране</a>
+                            <form asp-action="Delete" asp-route-id="@test.Id" method="post" style="display:inline;"
+                                  onsubmit="return confirm('Сигурни ли сте, че искате да изтриете този тест?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Изтриване</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }

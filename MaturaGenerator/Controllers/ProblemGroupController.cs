@@ -1,5 +1,7 @@
+using MaturaGenerator.Data;
 using MaturaGenerator.Models.ViewModels;
 using MaturaGenerator.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MaturaGenerator.Controllers;
@@ -10,10 +12,12 @@ public class ProblemGroupController(IProblemGroupService groupService) : Control
         View(await groupService.GetAllGroupsAsync());
 
     [HttpGet]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Create() =>
         View(await groupService.CreateEmptyViewModelAsync());
 
     [HttpPost]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ProblemGroupViewModel model)
     {
@@ -29,6 +33,7 @@ public class ProblemGroupController(IProblemGroupService groupService) : Control
     }
 
     [HttpGet]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Edit(int id)
     {
         var model = await groupService.GetGroupForEditAsync(id);
@@ -38,6 +43,7 @@ public class ProblemGroupController(IProblemGroupService groupService) : Control
     }
 
     [HttpPost]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, ProblemGroupViewModel model)
     {
@@ -57,6 +63,7 @@ public class ProblemGroupController(IProblemGroupService groupService) : Control
     }
 
     [HttpPost]
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {

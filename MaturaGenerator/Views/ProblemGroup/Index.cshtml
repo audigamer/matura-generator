@@ -1,12 +1,17 @@
+@using MaturaGenerator.Data
 @model IEnumerable<MaturaGenerator.Models.ProblemGroup>
 
 @{
-    ViewData["Title"] = "Групи задачи";
+    ViewData["Title"] = "Упражни";
+    bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="mb-0">Групи задачи</h2>
-    <a asp-action="Create" class="btn btn-primary">+ Нова група</a>
+    <h2 class="mb-0">Упражни</h2>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Нова група</a>
+    }
 </div>
 
 <div class="card shadow-sm border-0">
@@ -46,11 +51,14 @@
                                 Решаване (случайна)
                             </a>
                         }
-                        <a asp-action="Edit" asp-route-id="@group.Id" class="btn btn-outline-secondary btn-sm me-1">Редактиране</a>
-                        <form asp-action="Delete" asp-route-id="@group.Id" method="post" style="display:inline;"
-                              onsubmit="return confirm('Сигурни ли сте, че искате да изтриете тази група?');">
-                            <button type="submit" class="btn btn-outline-danger btn-sm">Изтриване</button>
-                        </form>
+                        @if (isAdmin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@group.Id" class="btn btn-outline-secondary btn-sm me-1">Редактиране</a>
+                            <form asp-action="Delete" asp-route-id="@group.Id" method="post" style="display:inline;"
+                                  onsubmit="return confirm('Сигурни ли сте, че искате да изтриете тази група?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Изтриване</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }

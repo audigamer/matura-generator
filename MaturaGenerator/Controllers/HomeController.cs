@@ -1,3 +1,4 @@
+using MaturaGenerator.Data;
 using MaturaGenerator.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ public class HomeController(IProblemTemplateService templateService) : Controlle
         return View(sampleTemplateId);
     }
 
+    [Authorize(Roles = IdentitySeeder.AdminRole)]
     public IActionResult Help()
     {
         return View();

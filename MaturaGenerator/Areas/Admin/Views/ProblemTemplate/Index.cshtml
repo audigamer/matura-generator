@@ -1,5 +1,9 @@
 @model IEnumerable<MaturaGenerator.Models.ProblemTemplate>
 
+@{
+    ViewData["Title"] = "Шаблони за задачи";
+}
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="mb-0">Всички шаблони за задачи</h2>
     <a asp-action="Create" class="btn btn-primary">
@@ -49,7 +53,7 @@
                     </td>
                     <td class="text-muted small">@item.CreatedAt.ToLocalTime().ToString("g")</td>
                     <td class="pe-4 text-end text-nowrap">
-                        <a asp-action="Generate" asp-controller="Practice" asp-route-id="@item.Id" class="btn btn-primary btn-sm me-1">Решаване</a>
+                        <a asp-area="" asp-action="Generate" asp-controller="Practice" asp-route-id="@item.Id" class="btn btn-primary btn-sm me-1">Решаване</a>
                         <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm me-1">Редактиране</a>
                         <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;"
                               onsubmit="return confirm('Сигурни ли сте, че искате да изтриете този шаблон?');">

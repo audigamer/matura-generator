@@ -1,3 +1,4 @@
+@using MaturaGenerator.Data
 <!DOCTYPE html>
 <html lang="bg">
 <head>
@@ -33,20 +34,23 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="ProblemTemplate" asp-action="Index">Задачи</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="ProblemGroup" asp-action="Index">Групи</a>
+                            <a class="nav-link fw-semibold text-primary" asp-area="" asp-controller="ProblemGroup" asp-action="Index">Упражни</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link fw-semibold text-primary" asp-area="" asp-controller="TestTemplate" asp-action="Index">Тестове</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="ProblemTemplate" asp-action="Create">Създаване</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Help">Помощ</a>
-                        </li>
+                        @if (User.IsInRole(IdentitySeeder.AdminRole))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="Admin" asp-controller="ProblemTemplate" asp-action="Index">Задачи</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="Admin" asp-controller="ProblemTemplate" asp-action="Create">Създаване</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Help">Помощ</a>
+                            </li>
+                        }
                     }
                 </ul>
                 <ul class="navbar-nav align-items-sm-center gap-2">

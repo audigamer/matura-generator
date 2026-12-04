@@ -1,10 +1,14 @@
-using MaturaGenerator.Models.ViewModels;
-using Microsoft.AspNetCore.Mvc;
+using MaturaGenerator.Data;
 using MaturaGenerator.Evaluation;
+using MaturaGenerator.Models.ViewModels;
 using MaturaGenerator.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
-namespace MaturaGenerator.Controllers;
+namespace MaturaGenerator.Areas.Admin.Controllers;
 
+[Area("Admin")]
+[Authorize(Roles = IdentitySeeder.AdminRole)]
 public class ProblemTemplateController(
     IProblemTemplateService templateService,
     IProblemGroupService groupService,

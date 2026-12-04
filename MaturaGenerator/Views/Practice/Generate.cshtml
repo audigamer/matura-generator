@@ -1,3 +1,4 @@
+@using MaturaGenerator.Data
 @using static MaturaGenerator.Models.ViewModels.PracticeSessionViewModel
 @model MaturaGenerator.Models.ViewModels.PracticeSessionViewModel
 
@@ -17,11 +18,14 @@
                     <a asp-action="Generate" asp-route-id="@err.Template.Id" class="btn btn-warning btn-sm">
                         <i class="bi bi-arrow-repeat"></i> Нов опит
                     </a>
-                    <a asp-action="Edit" asp-controller="ProblemTemplate" asp-route-id="@err.Template.Id"
-                       class="btn btn-outline-secondary btn-sm">
-                        Редактиране на шаблона
-                    </a>
-                    <a asp-action="Index" asp-controller="ProblemTemplate" class="btn btn-outline-secondary btn-sm">Към списъка</a>
+                    @if (User.IsInRole(IdentitySeeder.AdminRole))
+                    {
+                        <a asp-area="Admin" asp-action="Edit" asp-controller="ProblemTemplate" asp-route-id="@err.Template.Id"
+                           class="btn btn-outline-secondary btn-sm">
+                            Редактиране на шаблона
+                        </a>
+                    }
+                    <a asp-area="" asp-action="Index" asp-controller="ProblemGroup" class="btn btn-outline-secondary btn-sm">Към списъка</a>
                 </div>
             </div>
             break;
@@ -44,7 +48,7 @@
                            class="btn btn-primary btn-lg me-2">
                             <i class="bi bi-arrow-repeat"></i> Нова задача
                         </a>
-                        <a asp-action="Index" asp-controller="ProblemTemplate" class="btn btn-outline-secondary btn-lg">Към списъка</a>
+                        <a asp-area="" asp-action="Index" asp-controller="ProblemGroup" class="btn btn-outline-secondary btn-lg">Към списъка</a>
                     </div>
                 </div>
             </div>
