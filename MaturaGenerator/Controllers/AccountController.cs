@@ -1,4 +1,5 @@
-﻿using MaturaGenerator.Models;
+﻿using MaturaGenerator.Data;
+using MaturaGenerator.Models;
 using MaturaGenerator.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,7 +17,7 @@ public class AccountController(
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "ProblemTemplate");
+            return RedirectToAction("Index", "ProblemGroup");
         }
 
         return View();
@@ -37,8 +38,9 @@ public class AccountController(
 
         if (result.Succeeded)
         {
+            await userManager.AddToRoleAsync(user, IdentitySeeder.UserRole);
             await signInManager.SignInAsync(user, isPersistent: false);
-            return RedirectToAction("Index", "ProblemTemplate");
+            return RedirectToAction("Index", "ProblemGroup");
         }
 
         foreach (var error in result.Errors)
@@ -55,7 +57,7 @@ public class AccountController(
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "ProblemTemplate");
+            return RedirectToAction("Index", "ProblemGroup");
         }
 
         ViewData["ReturnUrl"] = returnUrl;
@@ -87,11 +89,18 @@ public class AccountController(
                 return LocalRedirect(returnUrl);
             }
 
-            return RedirectToAction("Index", "ProblemTemplate");
+            return RedirectToAction("Index", "ProblemGroup");
         }
 
         ModelState.AddModelError(string.Empty, "Невалидно потребителско име или парола.");
         return View(model);
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult AccessDenied()
+    {
+        return View();
     }
 
     [HttpPost]
