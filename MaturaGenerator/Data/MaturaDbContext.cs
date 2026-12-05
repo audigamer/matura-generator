@@ -24,6 +24,8 @@ public class MaturaDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ProblemGroup> ProblemGroups { get; set; }
     public DbSet<TestTemplate> TestTemplates { get; set; }
     public DbSet<TestSlot> TestSlots { get; set; }
+    public DbSet<TestSession> TestSessions { get; set; }
+    public DbSet<TestSessionQuestion> TestSessionQuestions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,5 +42,29 @@ public class MaturaDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(s => s.ProblemGroupId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<TestSession>()
+            .HasOne(s => s.TestTemplate)
+            .WithMany()
+            .HasForeignKey(s => s.TestTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<TestSessionQuestion>()
+            .HasOne(q => q.TestSession)
+            .WithMany(s => s.Questions)
+            .HasForeignKey(q => q.TestSessionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<TestSessionQuestion>()
+            .HasOne(q => q.ProblemTemplate)
+            .WithMany()
+            .HasForeignKey(q => q.ProblemTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<TestSessionQuestion>(e =>
+        {
+            e.Property(q => q.ExpectedAnswer).HasPrecision(18, 4);
+            e.Property(q => q.UserAnswer).HasPrecision(18, 4);
+        });
     }
 }

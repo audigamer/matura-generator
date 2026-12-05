@@ -1,5 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace MaturaGenerator.Models;
 
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+[JsonDerivedType(typeof(Slider), "slider")]
+[JsonDerivedType(typeof(MultipleChoice), "multichoice")]
 public abstract record GeneratedAnswerInput
 {
     private GeneratedAnswerInput() { }

@@ -231,6 +231,106 @@ namespace MaturaGenerator.Migrations
                     b.ToTable("TemplateRules");
                 });
 
+            modelBuilder.Entity("MaturaGenerator.Models.TestSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AnsweredCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("FinishedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TestTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestTemplateId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TestSessions");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.TestSessionQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AnswerInputJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("AnsweredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("ExpectedAnswer")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProblemTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RenderedText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetGrade")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TestSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal?>("UserAnswer")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProblemTemplateId");
+
+                    b.HasIndex("TestSessionId");
+
+                    b.ToTable("TestSessionQuestions");
+                });
+
             modelBuilder.Entity("MaturaGenerator.Models.TestSlot", b =>
                 {
                     b.Property<int>("Id")
@@ -525,6 +625,44 @@ namespace MaturaGenerator.Migrations
                     b.Navigation("ProblemTemplate");
                 });
 
+            modelBuilder.Entity("MaturaGenerator.Models.TestSession", b =>
+                {
+                    b.HasOne("MaturaGenerator.Models.TestTemplate", "TestTemplate")
+                        .WithMany()
+                        .HasForeignKey("TestTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaturaGenerator.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TestTemplate");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.TestSessionQuestion", b =>
+                {
+                    b.HasOne("MaturaGenerator.Models.ProblemTemplate", "ProblemTemplate")
+                        .WithMany()
+                        .HasForeignKey("ProblemTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaturaGenerator.Models.TestSession", "TestSession")
+                        .WithMany("Questions")
+                        .HasForeignKey("TestSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProblemTemplate");
+
+                    b.Navigation("TestSession");
+                });
+
             modelBuilder.Entity("MaturaGenerator.Models.TestSlot", b =>
                 {
                     b.HasOne("MaturaGenerator.Models.ProblemGroup", "ProblemGroup")
@@ -617,6 +755,11 @@ namespace MaturaGenerator.Migrations
                     b.Navigation("Domains");
 
                     b.Navigation("Rules");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.TestSession", b =>
+                {
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("MaturaGenerator.Models.TestTemplate", b =>
