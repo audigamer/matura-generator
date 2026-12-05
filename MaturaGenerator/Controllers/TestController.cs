@@ -24,9 +24,40 @@ public class TestController(ITestService testService) : Controller
         return View(testModel);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> History()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var history = await testService.GetUserHistoryAsync(userId);
+        return View(history);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var details = await testService.GetSessionDetailsAsync(id, userId);
+        if (details == null)
+        {
+            return NotFound();
+        }
+
+        return View(details);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult SaveDraft(Guid sessionId, int problemIndex, decimal answer)
+    public async Task<IActionResult> SaveDraft(Guid sessionId, int problemIndex, decimal answer)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId))
@@ -34,13 +65,13 @@ public class TestController(ITestService testService) : Controller
             return Unauthorized();
         }
 
-        var saved = testService.SaveDraft(sessionId, userId, problemIndex, answer);
+        var saved = await testService.SaveDraftAsync(sessionId, userId, problemIndex, answer);
         return Json(new { success = saved });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult CheckProblem(Guid sessionId, int problemIndex, decimal answer)
+    public async Task<IActionResult> CheckProblem(Guid sessionId, int problemIndex, decimal answer)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId))
@@ -48,13 +79,13 @@ public class TestController(ITestService testService) : Controller
             return Unauthorized();
         }
 
-        var result = testService.CheckProblem(sessionId, userId, problemIndex, answer);
+        var result = await testService.CheckProblemAsync(sessionId, userId, problemIndex, answer);
         return Json(result);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Finish(Guid sessionId, bool timeExpired = false, [FromForm] Dictionary<int, decimal>? drafts = null)
+    public async Task<IActionResult> Finish(Guid sessionId, bool timeExpired = false, [FromForm] Dictionary<int, decimal>? drafts = null)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId))
@@ -62,7 +93,7 @@ public class TestController(ITestService testService) : Controller
             return Unauthorized();
         }
 
-        var result = testService.FinishTest(sessionId, userId, timeExpired, drafts);
+        var result = await testService.FinishTestAsync(sessionId, userId, timeExpired, drafts);
         return Json(result);
     }
 }

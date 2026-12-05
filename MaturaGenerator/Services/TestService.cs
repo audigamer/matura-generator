@@ -1,17 +1,17 @@
+using System.Text.Json;
+using MaturaGenerator.Data;
 using MaturaGenerator.Models;
 using MaturaGenerator.Models.ViewModels;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.EntityFrameworkCore;
 
 namespace MaturaGenerator.Services;
 
 public class TestService(
+    MaturaDbContext context,
     ITestTemplateService testTemplateService,
-    IProblemGeneratorService problemGenerator,
-    IMemoryCache cache) : ITestService
+    IProblemGeneratorService problemGenerator) : ITestService
 {
     private const decimal PrecisionTolerance = 0.01m;
-
-    private static string GetCacheKey(Guid sessionId) => $"test_session_{sessionId}";
 
     public async Task<TestViewModel?> StartTestAsync(int testTemplateId, string userId)
     {
@@ -21,7 +21,19 @@ public class TestService(
             return null;
         }
 
-        var generatedProblems = new List<TestProblemState>();
+        var now = DateTimeOffset.UtcNow;
+        var totalSeconds = Math.Max(60, testTemplate.TimeLimitMinutes * 60);
+        var session = new TestSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            TestTemplateId = testTemplate.Id,
+            StartedAtUtc = now,
+            ExpiresAtUtc = now.AddSeconds(totalSeconds),
+            Status = TestSessionStatus.InProgress
+        };
+
+        var viewProblems = new List<TestProblemViewModel>();
 
         foreach (var slot in testTemplate.Slots.OrderBy(s => s.OrderIndex))
         {
@@ -34,14 +46,27 @@ public class TestService(
                 try
                 {
                     var problem = problemGenerator.Generate(template);
-                    generatedProblems.Add(new TestProblemState
+                    var index = session.Questions.Count;
+
+                    session.Questions.Add(new TestSessionQuestion
                     {
-                        Index = generatedProblems.Count,
-                        TemplateId = template.Id,
+                        TestSessionId = session.Id,
+                        OrderIndex = index,
+                        ProblemTemplateId = template.Id,
                         Title = template.Title,
                         TargetGrade = template.TargetGrade,
                         RenderedText = problem.RenderedText,
-                        ExpectedAnswer = problem.ExpectedAnswer,
+                        AnswerInputJson = JsonSerializer.Serialize(problem.AnswerInput),
+                        ExpectedAnswer = problem.ExpectedAnswer
+                    });
+
+                    viewProblems.Add(new TestProblemViewModel
+                    {
+                        SessionId = session.Id,
+                        Index = index,
+                        Title = template.Title,
+                        TargetGrade = template.TargetGrade,
+                        RenderedText = problem.RenderedText,
                         AnswerInput = problem.AnswerInput
                     });
                     break;
@@ -53,253 +78,312 @@ public class TestService(
             }
         }
 
-        var sessionId = Guid.NewGuid();
-        var totalSeconds = Math.Max(60, testTemplate.TimeLimitMinutes * 60);
-        var timeLimit = TimeSpan.FromSeconds(totalSeconds);
+        session.TotalQuestions = session.Questions.Count;
 
-        var state = new TestSessionState
-        {
-            SessionId = sessionId,
-            UserId = userId,
-            StartedAt = DateTimeOffset.UtcNow,
-            TimeLimit = timeLimit,
-            Problems = generatedProblems
-        };
-
-        cache.Set(GetCacheKey(sessionId), state, timeLimit + TimeSpan.FromMinutes(5));
+        context.TestSessions.Add(session);
+        await context.SaveChangesAsync();
 
         return new TestViewModel
         {
             TestTemplateId = testTemplate.Id,
             Title = testTemplate.Title,
-            SessionId = sessionId,
+            SessionId = session.Id,
             TotalTimeSeconds = totalSeconds,
             Score = 0,
-            Problems = generatedProblems.Select(p => new TestProblemViewModel
-            {
-                Index = p.Index,
-                Title = p.Title,
-                TargetGrade = p.TargetGrade,
-                RenderedText = p.RenderedText,
-                AnswerInput = p.AnswerInput
-            }).ToList()
+            Problems = viewProblems
         };
     }
 
-    public bool SaveDraft(Guid sessionId, string userId, int problemIndex, decimal answer)
+    public async Task<bool> SaveDraftAsync(Guid sessionId, string userId, int problemIndex, decimal answer)
     {
-        if (!cache.TryGetValue(GetCacheKey(sessionId), out TestSessionState? state) || state == null)
+        var session = await context.TestSessions
+            .Include(s => s.Questions)
+            .FirstOrDefaultAsync(s => s.Id == sessionId);
+
+        if (session == null
+            || session.Status != TestSessionStatus.InProgress
+            || !string.Equals(session.UserId, userId, StringComparison.Ordinal)
+            || DateTimeOffset.UtcNow > session.ExpiresAtUtc)
         {
             return false;
         }
 
-        lock (state.SyncLock)
+        var question = session.Questions.FirstOrDefault(q => q.OrderIndex == problemIndex);
+        if (question == null || question.IsAnswered)
         {
-            if (state.IsFinished || !string.Equals(state.UserId, userId, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            if (DateTimeOffset.UtcNow - state.StartedAt > state.TimeLimit)
-            {
-                return false;
-            }
-
-            if (problemIndex < 0 || problemIndex >= state.Problems.Count)
-            {
-                return false;
-            }
-
-            var problem = state.Problems[problemIndex];
-            if (problem.IsAnswered)
-            {
-                return false;
-            }
-
-            problem.UserAnswer = answer;
-            return true;
+            return false;
         }
+
+        question.UserAnswer = answer;
+        await context.SaveChangesAsync();
+        return true;
     }
 
-    public TestAnswerCheckResult CheckProblem(Guid sessionId, string userId, int problemIndex, decimal userAnswer)
+    public async Task<TestAnswerCheckResult> CheckProblemAsync(Guid sessionId, string userId, int problemIndex, decimal userAnswer)
     {
-        if (!cache.TryGetValue(GetCacheKey(sessionId), out TestSessionState? state) || state == null)
+        var session = await context.TestSessions
+            .Include(s => s.Questions)
+            .FirstOrDefaultAsync(s => s.Id == sessionId);
+
+        if (session == null)
         {
             return new TestAnswerCheckResult
             {
                 Success = false,
-                Message = "Тестовата сесия не беше намерена или е изтекла."
+                Message = "Тестовата сесия не беше намерена."
             };
         }
 
-        lock (state.SyncLock)
+        if (!string.Equals(session.UserId, userId, StringComparison.Ordinal))
         {
-            if (!string.Equals(state.UserId, userId, StringComparison.Ordinal))
+            return new TestAnswerCheckResult
             {
-                return new TestAnswerCheckResult
-                {
-                    Success = false,
-                    Message = "Нямате достъп до тази тестова сесия."
-                };
-            }
+                Success = false,
+                Message = "Нямате достъп до тази тестова сесия."
+            };
+        }
 
-            var elapsed = DateTimeOffset.UtcNow - state.StartedAt;
-            var elapsedSeconds = (int)elapsed.TotalSeconds;
+        var now = DateTimeOffset.UtcNow;
+        var elapsedSeconds = Math.Max(0, (int)(now - session.StartedAtUtc).TotalSeconds);
 
-            if (state.IsFinished || elapsed > state.TimeLimit)
+        if (session.Status != TestSessionStatus.InProgress || now > session.ExpiresAtUtc)
+        {
+            return new TestAnswerCheckResult
             {
-                return new TestAnswerCheckResult
-                {
-                    Success = false,
-                    TimeExpired = true,
-                    Score = state.Score,
-                    TotalProblems = state.Problems.Count,
-                    AnsweredCount = state.AnsweredCount,
-                    ElapsedSeconds = elapsedSeconds,
-                    Message = "Времето за теста изтече!"
-                };
-            }
+                Success = false,
+                TimeExpired = true,
+                Score = session.Score,
+                TotalProblems = session.TotalQuestions,
+                AnsweredCount = session.AnsweredCount,
+                ElapsedSeconds = elapsedSeconds,
+                Message = "Времето за теста изтече!"
+            };
+        }
 
-            if (problemIndex < 0 || problemIndex >= state.Problems.Count)
+        var question = session.Questions.FirstOrDefault(q => q.OrderIndex == problemIndex);
+        if (question == null)
+        {
+            return new TestAnswerCheckResult
             {
-                return new TestAnswerCheckResult
-                {
-                    Success = false,
-                    Message = "Невалиден номер на задача."
-                };
-            }
+                Success = false,
+                Message = "Невалиден номер на задача."
+            };
+        }
 
-            var problem = state.Problems[problemIndex];
-            if (problem.IsAnswered)
-            {
-                var alreadyCorrect = problem.IsCorrect!.Value;
-                return new TestAnswerCheckResult
-                {
-                    Success = true,
-                    IsCorrect = alreadyCorrect,
-                    CorrectAnswer = problem.ExpectedAnswer,
-                    Score = state.Score,
-                    TotalProblems = state.Problems.Count,
-                    AnsweredCount = state.AnsweredCount,
-                    IsCompleted = state.AnsweredCount >= state.Problems.Count,
-                    ElapsedSeconds = elapsedSeconds,
-                    Message = alreadyCorrect
-                        ? "Тази задача вече е решена вярно."
-                        : $"Тази задача вече е оценена. Верният отговор беше {problem.ExpectedAnswer}."
-                };
-            }
-
-            bool isCorrect = Math.Abs(problem.ExpectedAnswer - userAnswer) < PrecisionTolerance;
-            problem.UserAnswer = userAnswer;
-            problem.IsCorrect = isCorrect;
-
-            state.AnsweredCount++;
-            if (isCorrect)
-            {
-                state.Score++;
-            }
-
-            bool isCompleted = state.AnsweredCount >= state.Problems.Count;
-            if (isCompleted)
-            {
-                state.IsFinished = true;
-            }
-
+        if (question.IsAnswered)
+        {
+            var alreadyCorrect = question.Status == QuestionStatus.Correct;
             return new TestAnswerCheckResult
             {
                 Success = true,
-                IsCorrect = isCorrect,
-                CorrectAnswer = problem.ExpectedAnswer,
-                Score = state.Score,
-                TotalProblems = state.Problems.Count,
-                AnsweredCount = state.AnsweredCount,
-                IsCompleted = isCompleted,
+                IsCorrect = alreadyCorrect,
+                CorrectAnswer = question.ExpectedAnswer,
+                Score = session.Score,
+                TotalProblems = session.TotalQuestions,
+                AnsweredCount = session.AnsweredCount,
+                IsCompleted = session.AnsweredCount >= session.TotalQuestions,
                 ElapsedSeconds = elapsedSeconds,
-                Message = isCorrect
-                    ? "Верен отговор! (+1 точка)"
-                    : $"Грешен отговор. Верният отговор е {problem.ExpectedAnswer}."
+                Message = alreadyCorrect
+                    ? "Тази задача вече е решена вярно."
+                    : $"Тази задача вече е оценена. Верният отговор беше {question.ExpectedAnswer}."
             };
         }
+
+        bool isCorrect = Math.Abs(question.ExpectedAnswer - userAnswer) < PrecisionTolerance;
+        question.UserAnswer = userAnswer;
+        question.Status = isCorrect ? QuestionStatus.Correct : QuestionStatus.Incorrect;
+        question.AnsweredAtUtc = now;
+
+        session.AnsweredCount++;
+        if (isCorrect)
+        {
+            session.Score++;
+        }
+
+        bool isCompleted = session.AnsweredCount >= session.TotalQuestions;
+        if (isCompleted)
+        {
+            session.Status = TestSessionStatus.Completed;
+            session.FinishedAtUtc = now;
+        }
+
+        await context.SaveChangesAsync();
+
+        return new TestAnswerCheckResult
+        {
+            Success = true,
+            IsCorrect = isCorrect,
+            CorrectAnswer = question.ExpectedAnswer,
+            Score = session.Score,
+            TotalProblems = session.TotalQuestions,
+            AnsweredCount = session.AnsweredCount,
+            IsCompleted = isCompleted,
+            ElapsedSeconds = elapsedSeconds,
+            Message = isCorrect
+                ? "Верен отговор! (+1 точка)"
+                : $"Грешен отговор. Верният отговор е {question.ExpectedAnswer}."
+        };
     }
 
-    public TestFinishResult FinishTest(
+    public async Task<TestFinishResult> FinishTestAsync(
         Guid sessionId,
         string userId,
         bool timeExpired,
         IReadOnlyDictionary<int, decimal>? pendingDrafts = null)
     {
-        if (!cache.TryGetValue(GetCacheKey(sessionId), out TestSessionState? state) || state == null)
+        var session = await context.TestSessions
+            .Include(s => s.Questions)
+            .FirstOrDefaultAsync(s => s.Id == sessionId);
+
+        if (session == null)
         {
             return new TestFinishResult
             {
                 Success = false,
-                Message = "Тестовата сесия не беше намерена или е изтекла."
+                Message = "Тестовата сесия не беше намерена."
             };
         }
 
-        lock (state.SyncLock)
+        if (!string.Equals(session.UserId, userId, StringComparison.Ordinal))
         {
-            if (!string.Equals(state.UserId, userId, StringComparison.Ordinal))
-            {
-                return new TestFinishResult
-                {
-                    Success = false,
-                    Message = "Нямате достъп до тази тестова сесия."
-                };
-            }
-
-            var elapsed = DateTimeOffset.UtcNow - state.StartedAt;
-            var elapsedSeconds = Math.Min((int)state.TimeLimit.TotalSeconds, (int)elapsed.TotalSeconds);
-            bool isExpired = timeExpired || elapsed > state.TimeLimit;
-
-            if (!state.IsFinished)
-            {
-                if (pendingDrafts != null)
-                {
-                    foreach (var (idx, draftVal) in pendingDrafts)
-                    {
-                        if (idx >= 0 && idx < state.Problems.Count && !state.Problems[idx].IsAnswered)
-                        {
-                            state.Problems[idx].UserAnswer = draftVal;
-                        }
-                    }
-                }
-
-                foreach (var problem in state.Problems)
-                {
-                    if (!problem.IsAnswered && problem.UserAnswer.HasValue)
-                    {
-                        bool isCorrect = Math.Abs(problem.ExpectedAnswer - problem.UserAnswer.Value) < PrecisionTolerance;
-                        problem.IsCorrect = isCorrect;
-                        state.AnsweredCount++;
-                        if (isCorrect)
-                        {
-                            state.Score++;
-                        }
-                    }
-                }
-
-                state.IsFinished = true;
-            }
-
             return new TestFinishResult
             {
-                Success = true,
-                Score = state.Score,
-                TotalProblems = state.Problems.Count,
-                AnsweredCount = state.AnsweredCount,
-                ElapsedSeconds = elapsedSeconds,
-                TimeExpired = isExpired,
-                Message = isExpired ? "Времето изтече!" : "Тестът е завършен!",
-                Problems = state.Problems.Select(p => new TestProblemSummaryDto
-                {
-                    Index = p.Index,
-                    IsAnswered = p.IsAnswered,
-                    IsCorrect = p.IsCorrect == true,
-                    CorrectAnswer = p.ExpectedAnswer,
-                    UserAnswer = p.UserAnswer
-                }).ToList()
+                Success = false,
+                Message = "Нямате достъп до тази тестова сесия."
             };
         }
+
+        var now = DateTimeOffset.UtcNow;
+        var totalLimitSeconds = Math.Max(1, (int)(session.ExpiresAtUtc - session.StartedAtUtc).TotalSeconds);
+        var elapsedSeconds = Math.Clamp((int)(now - session.StartedAtUtc).TotalSeconds, 0, totalLimitSeconds);
+        bool isExpired = timeExpired || now > session.ExpiresAtUtc || session.Status == TestSessionStatus.Expired;
+
+        if (session.Status == TestSessionStatus.InProgress)
+        {
+            if (pendingDrafts != null)
+            {
+                foreach (var (idx, draftVal) in pendingDrafts)
+                {
+                    var q = session.Questions.FirstOrDefault(x => x.OrderIndex == idx);
+                    if (q != null && !q.IsAnswered)
+                    {
+                        q.UserAnswer = draftVal;
+                    }
+                }
+            }
+
+            foreach (var question in session.Questions.OrderBy(q => q.OrderIndex))
+            {
+                if (question.Status == QuestionStatus.Unchecked)
+                {
+                    if (question.UserAnswer.HasValue)
+                    {
+                        bool isCorrect = Math.Abs(question.ExpectedAnswer - question.UserAnswer.Value) < PrecisionTolerance;
+                        question.Status = isCorrect ? QuestionStatus.Correct : QuestionStatus.Incorrect;
+                        question.AnsweredAtUtc = now;
+                        session.AnsweredCount++;
+                        if (isCorrect)
+                        {
+                            session.Score++;
+                        }
+                    }
+                    else
+                    {
+                        question.Status = QuestionStatus.Incorrect;
+                    }
+                }
+            }
+
+            session.Status = isExpired ? TestSessionStatus.Expired : TestSessionStatus.Completed;
+            session.FinishedAtUtc = now;
+
+            await context.SaveChangesAsync();
+        }
+
+        return new TestFinishResult
+        {
+            Success = true,
+            Score = session.Score,
+            TotalProblems = session.TotalQuestions,
+            AnsweredCount = session.AnsweredCount,
+            ElapsedSeconds = elapsedSeconds,
+            TimeExpired = session.Status == TestSessionStatus.Expired,
+            Message = session.Status == TestSessionStatus.Expired ? "Времето изтече!" : "Тестът е завършен!",
+            Problems = session.Questions
+                .OrderBy(q => q.OrderIndex)
+                .Select(q => new TestProblemSummaryDto
+                {
+                    Index = q.OrderIndex,
+                    IsAnswered = q.IsAnswered && q.UserAnswer.HasValue,
+                    IsCorrect = q.Status == QuestionStatus.Correct,
+                    CorrectAnswer = q.ExpectedAnswer,
+                    UserAnswer = q.UserAnswer
+                }).ToList()
+        };
+    }
+
+    public async Task<List<TestHistoryItemViewModel>> GetUserHistoryAsync(string userId)
+    {
+        return await context.TestSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .Include(s => s.TestTemplate)
+            .OrderByDescending(s => s.StartedAtUtc)
+            .Select(s => new TestHistoryItemViewModel
+            {
+                SessionId = s.Id,
+                TestTemplateId = s.TestTemplateId,
+                Title = s.TestTemplate.Title,
+                Score = s.Score,
+                TotalQuestions = s.TotalQuestions,
+                AnsweredCount = s.AnsweredCount,
+                Status = s.Status,
+                StartedAtUtc = s.StartedAtUtc,
+                FinishedAtUtc = s.FinishedAtUtc
+            })
+            .ToListAsync();
+    }
+
+    public async Task<TestDetailsViewModel?> GetSessionDetailsAsync(Guid sessionId, string userId)
+    {
+        var session = await context.TestSessions
+            .AsNoTracking()
+            .Include(s => s.TestTemplate)
+            .Include(s => s.Questions)
+            .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId);
+
+        if (session == null)
+        {
+            return null;
+        }
+
+        return new TestDetailsViewModel
+        {
+            SessionId = session.Id,
+            TestTemplateId = session.TestTemplateId,
+            Title = session.TestTemplate.Title,
+            Score = session.Score,
+            TotalQuestions = session.TotalQuestions,
+            Status = session.Status,
+            StartedAtUtc = session.StartedAtUtc,
+            FinishedAtUtc = session.FinishedAtUtc,
+            Questions = session.Questions
+                .OrderBy(q => q.OrderIndex)
+                .Select(q => new TestProblemViewModel
+                {
+                    SessionId = session.Id,
+                    Index = q.OrderIndex,
+                    Title = q.Title,
+                    TargetGrade = q.TargetGrade,
+                    RenderedText = q.RenderedText,
+                    AnswerInput = string.IsNullOrWhiteSpace(q.AnswerInputJson)
+                        ? null
+                        : JsonSerializer.Deserialize<GeneratedAnswerInput>(q.AnswerInputJson),
+                    IsReadOnly = true,
+                    ExpectedAnswer = q.ExpectedAnswer,
+                    UserAnswer = q.UserAnswer,
+                    Status = q.Status
+                }).ToList()
+        };
     }
 }

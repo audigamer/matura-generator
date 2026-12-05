@@ -5,7 +5,9 @@ namespace MaturaGenerator.Services;
 public interface ITestService
 {
     Task<TestViewModel?> StartTestAsync(int testTemplateId, string userId);
-    bool SaveDraft(Guid sessionId, string userId, int problemIndex, decimal answer);
-    TestAnswerCheckResult CheckProblem(Guid sessionId, string userId, int problemIndex, decimal userAnswer);
-    TestFinishResult FinishTest(Guid sessionId, string userId, bool timeExpired, IReadOnlyDictionary<int, decimal>? pendingDrafts = null);
+    Task<bool> SaveDraftAsync(Guid sessionId, string userId, int problemIndex, decimal answer);
+    Task<TestAnswerCheckResult> CheckProblemAsync(Guid sessionId, string userId, int problemIndex, decimal userAnswer);
+    Task<TestFinishResult> FinishTestAsync(Guid sessionId, string userId, bool timeExpired, IReadOnlyDictionary<int, decimal>? pendingDrafts = null);
+    Task<List<TestHistoryItemViewModel>> GetUserHistoryAsync(string userId);
+    Task<TestDetailsViewModel?> GetSessionDetailsAsync(Guid sessionId, string userId);
 }
