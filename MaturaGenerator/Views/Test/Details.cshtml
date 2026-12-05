@@ -1,0 +1,40 @@
+@model MaturaGenerator.Models.ViewModels.TestDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Резултат: {Model.Title}";
+    int percent = Model.TotalQuestions > 0
+        ? (int)Math.Round((double)Model.Score / Model.TotalQuestions * 100)
+        : 0;
+}
+
+<div class="container py-4">
+    <div class="card shadow-sm border-0 mb-4 bg-white">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+            <div>
+                <h4 class="mb-0">@Model.Title</h4>
+                <small class="text-muted">Започнат на: @Model.StartedAtUtc.ToLocalTime().ToString("g")</small>
+            </div>
+            <div class="d-flex align-items-center gap-4">
+                <div class="text-center">
+                    <div class="small text-muted">Точки</div>
+                    <div class="fs-5 fw-bold text-primary">@Model.Score / @Model.TotalQuestions</div>
+                </div>
+                <div class="text-center">
+                    <div class="small text-muted">Успеваемост</div>
+                    <div class="fs-5 fw-bold text-success">@percent%</div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a asp-action="Start" asp-route-id="@Model.TestTemplateId" class="btn btn-primary btn-sm">Нов опит</a>
+                <a asp-action="History" class="btn btn-outline-secondary btn-sm">Към историята</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-column gap-4">
+        @foreach (var question in Model.Questions)
+        {
+            <partial name="_TestProblemCardPartial" model="question" />
+        }
+    </div>
+</div>

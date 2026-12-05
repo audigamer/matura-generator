@@ -1,0 +1,127 @@
+@using MaturaGenerator.Models
+@model MaturaGenerator.Models.ViewModels.TestProblemViewModel
+
+@{
+    var borderClass = Model.Status switch
+    {
+        QuestionStatus.Correct => "border border-success",
+        QuestionStatus.Incorrect when !Model.UserAnswer.HasValue && Model.IsReadOnly => "border border-secondary",
+        QuestionStatus.Incorrect => "border border-danger",
+        _ => "border-0"
+    };
+}
+
+<div class="card shadow-sm @borderClass overflow-hidden test-problem-card" id="problemCard_@Model.Index">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary">Задача @(Model.Index + 1)</span>
+            <span class="fw-semibold">@Model.Title</span>
+        </div>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            @Model.TargetGrade клас
+        </span>
+    </div>
+
+    <div class="card-body p-4">
+        <div class="fs-5 p-3 bg-light rounded border mb-4">
+            @Model.RenderedText
+        </div>
+
+        <form class="test-problem-form"
+              asp-controller="Test"
+              asp-action="CheckProblem"
+              method="post"
+              data-problem-index="@Model.Index">
+            @if (!Model.IsReadOnly)
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                <input type="hidden" name="problemIndex" value="@Model.Index" />
+            }
+
+            @switch (Model.AnswerInput)
+            {
+                case GeneratedAnswerInput.Slider slider:
+                    var sliderId = $"answerSlider_{Model.Index}";
+                    var sliderValId = $"sliderValue_{Model.Index}";
+                    var currentVal = Model.IsReadOnly && Model.UserAnswer.HasValue
+                        ? Model.UserAnswer.Value
+                        : slider.MinValue;
+                    var formattedVal = currentVal.ToString("0.####");
+                    <label for="@sliderId" class="form-label d-flex justify-content-between">
+                        <span>@(Model.IsReadOnly ? "Избран отговор:" : "Изберете отговор:")</span>
+                        <span class="fw-bold fs-5 text-primary" id="@sliderValId">@formattedVal</span>
+                    </label>
+                    <input type="range"
+                           class="form-range test-slider"
+                           id="@sliderId"
+                           name="answer"
+                           min="@slider.MinValue"
+                           max="@slider.MaxValue"
+                           value="@formattedVal"
+                           step="1"
+                           data-target="#@sliderValId"
+                           disabled="@Model.IsReadOnly" />
+                    <div class="d-flex justify-content-between text-muted small mb-3">
+                        <span>@slider.MinValue</span>
+                        <span>@slider.MaxValue</span>
+                    </div>
+                    break;
+
+                case GeneratedAnswerInput.MultipleChoice multi:
+                    <div class="row g-2 mb-3">
+                        @{
+                            char optionLetter = 'А';
+                        }
+                        @foreach (var option in multi.Choices)
+                        {
+                            var radioId = $"choice_{Model.Index}_{optionLetter}";
+                            bool isChecked = Model.IsReadOnly
+                                && Model.UserAnswer.HasValue
+                                && Math.Abs(Model.UserAnswer.Value - option) < 0.01m;
+                            <div class="col-12 col-md-6">
+                                <label class="d-flex align-items-center gap-2 p-2 px-3 border rounded bg-white shadow-sm h-100 m-0" for="@radioId">
+                                    <input class="form-check-input flex-shrink-0 m-0"
+                                           type="radio"
+                                           name="answer"
+                                           id="@radioId"
+                                           value="@option"
+                                           checked="@isChecked"
+                                           disabled="@Model.IsReadOnly"
+                                           required="@(!Model.IsReadOnly)" />
+                                    <span class="fw-bold text-secondary">@optionLetter)</span>
+                                    <span class="fs-6">@option.ToString("0.####")</span>
+                                </label>
+                            </div>
+                            optionLetter++;
+                        }
+                    </div>
+                    break;
+            }
+
+            <div class="d-flex align-items-center justify-content-between gap-3 mt-2">
+                @if (!Model.IsReadOnly)
+                {
+                    <button type="submit" class="btn btn-success px-4 test-submit-btn">Провери</button>
+                }
+                <div class="test-problem-result flex-grow-1">
+                    @if (Model.IsReadOnly)
+                    {
+                        if (Model.Status == QuestionStatus.Correct)
+                        {
+                            <div class="alert alert-success py-2 px-3 mb-0 small">Верен отговор! (+1 точка)</div>
+                        }
+                        else if (Model.Status == QuestionStatus.Incorrect && Model.UserAnswer.HasValue)
+                        {
+                            <div class="alert alert-danger py-2 px-3 mb-0 small">Грешен отговор. Верният отговор е @(Model.ExpectedAnswer?.ToString("0.####")).</div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-secondary py-2 px-3 mb-0 small">Няма подаден отговор. Верният отговор е @(Model.ExpectedAnswer?.ToString("0.####")).</div>
+                        }
+                    }
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

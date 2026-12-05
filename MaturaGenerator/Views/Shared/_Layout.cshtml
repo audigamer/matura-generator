@@ -39,6 +39,9 @@
                         <li class="nav-item">
                             <a class="nav-link fw-semibold text-primary" asp-area="" asp-controller="TestTemplate" asp-action="Index">Тестове</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Test" asp-action="History">Резултати</a>
+                        </li>
                         @if (User.IsInRole(IdentitySeeder.AdminRole))
                         {
                             <li class="nav-item">

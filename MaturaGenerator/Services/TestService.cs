@@ -185,7 +185,7 @@ public class TestService(
                 ElapsedSeconds = elapsedSeconds,
                 Message = alreadyCorrect
                     ? "Тази задача вече е решена вярно."
-                    : $"Тази задача вече е оценена. Верният отговор беше {question.ExpectedAnswer}."
+                    : $"Тази задача вече е оценена. Верният отговор беше {question.ExpectedAnswer:0.####}."
             };
         }
 
@@ -221,7 +221,7 @@ public class TestService(
             ElapsedSeconds = elapsedSeconds,
             Message = isCorrect
                 ? "Верен отговор! (+1 точка)"
-                : $"Грешен отговор. Верният отговор е {question.ExpectedAnswer}."
+                : $"Грешен отговор. Верният отговор е {question.ExpectedAnswer:0.####}."
         };
     }
 
