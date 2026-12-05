@@ -10,6 +10,11 @@ public class HomeController(IProblemTemplateService templateService) : Controlle
     [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return View("Hub");
+        }
+
         const int showcasedProblemId = 1;
         
         var sampleTemplateId = await templateService.GetSampleTemplateIdAsync(showcasedProblemId);

@@ -1,0 +1,95 @@
+@using MaturaGenerator.Data
+
+@{
+    ViewData["Title"] = "Начало";
+    bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
+}
+
+<div class="py-3">
+    <h2 class="fw-bold mb-4">Добре дошъл, @User.Identity?.Name</h2>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary mb-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-journal-text fs-4"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Упражни по тема</h4>
+                    <p class="text-muted flex-grow-1 mb-4">
+                        Решавай задачи по избрана тема без таймер.
+                    </p>
+                    <a asp-controller="ProblemGroup" asp-action="Index" class="btn btn-primary btn-lg w-100">
+                        Започни
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success mb-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-card-checklist fs-4"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Пробен тест</h4>
+                    <p class="text-muted flex-grow-1 mb-4">
+                        Решавай тест от няколко задачи за време.
+                    </p>
+                    <a asp-controller="TestTemplate" asp-action="Index" class="btn btn-success btn-lg w-100">
+                        Избери тест
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-info-subtle text-info" style="width: 48px; height: 48px;">
+                            <i class="bi bi-lightning-charge fs-4"></i>
+                        </div>
+                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Скоро</span>
+                    </div>
+                    <h4 class="fw-bold mb-2">1v1 Дуел</h4>
+                    <p class="text-muted flex-grow-1 mb-4">
+                        Състезавай се на живо срещу друг играч.
+                    </p>
+                    <button type="button" class="btn btn-info btn-lg w-100" disabled>
+                        Очаквайте скоро
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isAdmin)
+    {
+        <div class="card border-0 shadow-sm bg-light">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="badge bg-primary">Администратор</span>
+                    <h5 class="fw-bold mb-0">Управление на съдържанието</h5>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-area="Admin" asp-controller="ProblemTemplate" asp-action="Index" class="btn btn-outline-dark">
+                        Шаблони за задачи
+                    </a>
+                    <a asp-area="Admin" asp-controller="ProblemTemplate" asp-action="Create" class="btn btn-outline-dark">
+                        + Нов шаблон
+                    </a>
+                    <a asp-controller="ProblemGroup" asp-action="Create" class="btn btn-outline-dark">
+                        + Нова група
+                    </a>
+                    <a asp-controller="TestTemplate" asp-action="Create" class="btn btn-outline-dark">
+                        + Нов тест
+                    </a>
+                    <a asp-controller="Home" asp-action="Help" class="btn btn-outline-secondary">
+                        Помощ и синтаксис
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -17,7 +17,7 @@ public class AccountController(
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "ProblemGroup");
+            return RedirectToAction("Index", "Home");
         }
 
         return View();
@@ -40,7 +40,7 @@ public class AccountController(
         {
             await userManager.AddToRoleAsync(user, IdentitySeeder.UserRole);
             await signInManager.SignInAsync(user, isPersistent: false);
-            return RedirectToAction("Index", "ProblemGroup");
+            return RedirectToAction("Index", "Home");
         }
 
         foreach (var error in result.Errors)
@@ -57,7 +57,7 @@ public class AccountController(
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "ProblemGroup");
+            return RedirectToAction("Index", "Home");
         }
 
         ViewData["ReturnUrl"] = returnUrl;
@@ -89,7 +89,7 @@ public class AccountController(
                 return LocalRedirect(returnUrl);
             }
 
-            return RedirectToAction("Index", "ProblemGroup");
+            return RedirectToAction("Index", "Home");
         }
 
         ModelState.AddModelError(string.Empty, "Невалидно потребителско име или парола.");
