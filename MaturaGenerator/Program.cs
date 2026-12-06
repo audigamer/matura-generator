@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MaturaGenerator.Data;
 using MaturaGenerator.Evaluation;
+using MaturaGenerator.Hubs;
 using MaturaGenerator.Models;
 using MaturaGenerator.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +20,9 @@ builder.Services.AddScoped<ITestService, TestService>();
 builder.Services.AddScoped<IProblemTemplateService, ProblemTemplateService>();
 builder.Services.AddScoped<IProblemGroupService, ProblemGroupService>();
 builder.Services.AddScoped<ITestTemplateService, TestTemplateService>();
+builder.Services.AddSingleton<IMatchService, MatchService>();
 
+builder.Services.AddSignalR();
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options => 
@@ -65,6 +68,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets().AllowAnonymous();
+
+app.MapHub<MatchHub>("/matchHub");
 
 app.MapControllerRoute(
         name: "areas",
