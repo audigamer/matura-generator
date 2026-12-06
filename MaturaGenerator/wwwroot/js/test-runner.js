@@ -61,9 +61,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const modalAccuracyEl = document.getElementById('modalAccuracy');
         const modalElapsedEl = document.getElementById('modalElapsed');
         const progressBarEl = document.getElementById('modalProgressBar');
+        const gradeBadgeEl = document.getElementById('modalGradeBadge');
         const breakdownEl = document.getElementById('modalProblemBreakdown');
 
         const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+        const ratio = total > 0 ? score / total : 0;
+        const grade = 2 + 4 * ratio;
+        let gradeBg = '#dc3545';
+        let gradeTextColor = '#ffffff';
+        if (grade >= 5.50) {
+            gradeBg = '#059669';
+        } else if (grade >= 4.50) {
+            gradeBg = '#0284c7';
+        } else if (grade >= 3.50) {
+            gradeBg = '#eab308';
+            gradeTextColor = '#1e293b';
+        } else if (grade >= 3.00) {
+            gradeBg = '#fd7e14';
+        }
 
         if (headerEl && titleEl) {
             headerEl.className = `modal-header text-white ${timeExpired ? 'bg-warning text-dark' : 'bg-success'}`;
@@ -74,6 +89,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modalAccuracyEl) modalAccuracyEl.textContent = `${percent}%`;
         if (modalElapsedEl) modalElapsedEl.textContent = formatTime(elapsedSeconds);
         if (progressBarEl) progressBarEl.style.width = `${percent}%`;
+        if (gradeBadgeEl) {
+            gradeBadgeEl.textContent = grade.toFixed(2);
+            gradeBadgeEl.style.backgroundColor = gradeBg;
+            gradeBadgeEl.style.color = gradeTextColor;
+        }
 
         if (breakdownEl) {
             breakdownEl.innerHTML = problems.map(p => {

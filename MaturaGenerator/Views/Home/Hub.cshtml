@@ -46,19 +46,16 @@
         <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body p-4 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-info-subtle text-info" style="width: 48px; height: 48px;">
-                            <i class="bi bi-lightning-charge fs-4"></i>
-                        </div>
-                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Скоро</span>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-info-subtle text-info mb-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-lightning-charge fs-4"></i>
                     </div>
                     <h4 class="fw-bold mb-2">1v1 Дуел</h4>
                     <p class="text-muted flex-grow-1 mb-4">
                         Състезавай се на живо срещу друг играч.
                     </p>
-                    <button type="button" class="btn btn-info btn-lg w-100" disabled>
-                        Очаквайте скоро
-                    </button>
+                    <a asp-controller="Match" asp-action="Lobby" class="btn btn-info btn-lg w-100">
+                        Намери противник
+                    </a>
                 </div>
             </div>
         </div>

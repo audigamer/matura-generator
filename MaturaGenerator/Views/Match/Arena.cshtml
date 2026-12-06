@@ -1,0 +1,119 @@
+@model MaturaGenerator.Models.ViewModels.MatchArenaViewModel
+
+@{
+    ViewData["Title"] = $"1v1 Дуел — {Model.Title}";
+}
+
+<div class="container py-4">
+    <div id="arenaHeader"
+         class="card shadow-sm border-0 sticky-top mb-3 bg-white"
+         style="top: 0.75rem; z-index: 1020;"
+         data-match-id="@Model.MatchId"
+         data-current-user-id="@Model.CurrentUserId"
+         data-save-draft-url="@Url.Action("SaveDraft", "Match")"
+         data-check-url="@Url.Action("CheckProblem", "Match")"
+         data-finish-url="@Url.Action("Finish", "Match")"
+         data-remaining-seconds="@Model.RemainingSeconds"
+         data-total-seconds="@Model.TotalTimeSeconds"
+         data-total-problems="@Model.TotalQuestions"
+         data-grace-active="@(Model.GracePeriodActive ? "true" : "false")"
+         data-grace-seconds="@Model.GraceRemainingSeconds"
+         data-match-ended="@(Model.IsMatchEnded ? "true" : "false")">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-info text-dark">1v1 Дуел</span>
+                    <h4 class="mb-0">@Model.Title</h4>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-4">
+                <div class="text-center px-3 py-1 rounded bg-primary-subtle">
+                    <div class="small text-primary fw-semibold">Ти</div>
+                    <div class="fs-5 fw-bold text-primary">
+                        <span id="myScore">@Model.MyScore</span> / @Model.TotalQuestions
+                    </div>
+                    <div class="small text-muted">Оценени: <span id="myAnswered">@Model.MyAnsweredCount</span></div>
+                </div>
+
+                <div class="text-center">
+                    <div class="small text-muted">Оставащо време</div>
+                    <div class="fs-4 fw-bold text-dark" id="arenaTimer">--:--</div>
+                </div>
+
+                <div class="text-center px-3 py-1 rounded bg-light border">
+                    <div class="small text-secondary fw-semibold">@Model.OpponentName</div>
+                    <div class="fs-5 fw-bold text-dark">
+                        <span id="oppScore">@Model.OpponentScore</span> / @Model.TotalQuestions
+                    </div>
+                    <div class="small text-muted">Оценени: <span id="oppAnswered">@Model.OpponentAnsweredCount</span></div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button" id="finishMatchBtn" class="btn btn-primary btn-sm" disabled="@Model.IsMatchEnded">Предай теста</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="graceBanner" class="alert alert-warning shadow-sm @(Model.GracePeriodActive ? "" : "d-none") mb-4">
+        <i class="bi bi-hourglass-split me-2"></i>
+        <span id="graceBannerText">Противникът предаде с 100% верни отговори! Имаш <strong id="graceSeconds">@Model.GraceRemainingSeconds</strong> сек. да завършиш без грешка!</span>
+    </div>
+
+    <div id="waitingOpponentBanner" class="alert alert-info shadow-sm d-none mb-4">
+        Предаде своя тест! Изчакване на противника да приключи...
+    </div>
+
+    <div class="d-flex flex-column gap-4">
+        @foreach (var problem in Model.Problems)
+        {
+            <partial name="~/Views/Test/_TestProblemCardPartial.cshtml" model="problem" />
+        }
+    </div>
+
+    <!-- Duel Result Modal -->
+    <div class="modal fade" id="matchResultModal" tabindex="-1" aria-labelledby="matchModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header text-white bg-primary" id="matchModalHeader">
+                    <h5 class="modal-title fw-bold" id="matchModalTitle">Резултат от дуела</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Затвори"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted text-center mb-4" id="matchModalReason"></p>
+
+                    <div class="row text-center g-3 mb-4">
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded border">
+                                <div class="small text-muted">Ти</div>
+                                <div class="fs-3 fw-bold text-primary" id="matchModalMyScore">0 / @Model.TotalQuestions</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded border">
+                                <div class="small text-muted" id="matchModalOppName">@Model.OpponentName</div>
+                                <div class="fs-3 fw-bold text-dark" id="matchModalOppScore">0 / @Model.TotalQuestions</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded border text-center bg-light">
+                        <div class="small text-muted mb-1">Оценка по шестобалната система</div>
+                        <span class="badge fs-4 px-4 py-2" id="matchModalGradeBadge">2.00</span>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Прегледай задачите</button>
+                    <a asp-action="Lobby" class="btn btn-info">Нов дуел</a>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Към началото</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/js/match-arena.js" asp-append-version="true"></script>
+}
