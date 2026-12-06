@@ -26,6 +26,7 @@ public class MaturaDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<TestSlot> TestSlots { get; set; }
     public DbSet<TestSession> TestSessions { get; set; }
     public DbSet<TestSessionQuestion> TestSessionQuestions { get; set; }
+    public DbSet<Match> Matches { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -66,5 +67,23 @@ public class MaturaDbContext : IdentityDbContext<ApplicationUser>
             e.Property(q => q.ExpectedAnswer).HasPrecision(18, 4);
             e.Property(q => q.UserAnswer).HasPrecision(18, 4);
         });
+
+        builder.Entity<Match>()
+            .HasOne(m => m.TestTemplate)
+            .WithMany()
+            .HasForeignKey(m => m.TestTemplateId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Match>()
+            .HasOne(m => m.Player1)
+            .WithMany()
+            .HasForeignKey(m => m.Player1Id)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Match>()
+            .HasOne(m => m.Player2)
+            .WithMany()
+            .HasForeignKey(m => m.Player2Id)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

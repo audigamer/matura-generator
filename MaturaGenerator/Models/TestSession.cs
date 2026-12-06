@@ -33,6 +33,8 @@ public class TestSession
     [ForeignKey(nameof(TestTemplateId))]
     public virtual TestTemplate TestTemplate { get; set; } = null!;
 
+    public Guid? MatchId { get; set; }
+
     public DateTimeOffset StartedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset ExpiresAtUtc { get; set; }

@@ -152,6 +152,57 @@ namespace MaturaGenerator.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("MaturaGenerator.Models.Match", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("EndReason")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsBotMatch")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDraw")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Player1Id")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("Player1SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Player2Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("Player2SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("TestTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WinnerId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Player1Id");
+
+                    b.HasIndex("Player2Id");
+
+                    b.HasIndex("TestTemplateId");
+
+                    b.ToTable("Matches");
+                });
+
             modelBuilder.Entity("MaturaGenerator.Models.ProblemGroup", b =>
                 {
                     b.Property<int>("Id")
@@ -245,6 +296,9 @@ namespace MaturaGenerator.Migrations
 
                     b.Property<DateTimeOffset?>("FinishedAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Score")
                         .HasColumnType("int");
@@ -612,6 +666,32 @@ namespace MaturaGenerator.Migrations
                         .IsRequired();
 
                     b.Navigation("ProblemTemplate");
+                });
+
+            modelBuilder.Entity("MaturaGenerator.Models.Match", b =>
+                {
+                    b.HasOne("MaturaGenerator.Models.ApplicationUser", "Player1")
+                        .WithMany()
+                        .HasForeignKey("Player1Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaturaGenerator.Models.ApplicationUser", "Player2")
+                        .WithMany()
+                        .HasForeignKey("Player2Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MaturaGenerator.Models.TestTemplate", "TestTemplate")
+                        .WithMany()
+                        .HasForeignKey("TestTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Player1");
+
+                    b.Navigation("Player2");
+
+                    b.Navigation("TestTemplate");
                 });
 
             modelBuilder.Entity("MaturaGenerator.Models.TemplateRule", b =>
