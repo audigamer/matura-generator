@@ -16,6 +16,34 @@ public class ProblemTemplateService(MaturaDbContext context) : IProblemTemplateS
             .ToListAsync();
     }
 
+    public async Task<PagedResult<ProblemTemplate>> GetPagedTemplatesAsync(ListFilterQuery filter)
+    {
+        var query = context.ProblemTemplates
+            .AsNoTracking()
+            .Include(t => t.Groups)
+            .AsQueryable();
+
+        var search = filter.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(t => t.Title.Contains(search));
+        }
+
+        if (filter.MinGrade.HasValue)
+        {
+            query = query.Where(t => t.TargetGrade >= filter.MinGrade.Value);
+        }
+
+        if (filter.MaxGrade.HasValue)
+        {
+            query = query.Where(t => t.TargetGrade <= filter.MaxGrade.Value);
+        }
+
+        return await query
+            .OrderByDescending(t => t.CreatedAt)
+            .ToPagedResultAsync(filter);
+    }
+
     public async Task<List<ProblemTemplate>> GetAllTemplatesWithDetailsAsync()
     {
         return await context.ProblemTemplates

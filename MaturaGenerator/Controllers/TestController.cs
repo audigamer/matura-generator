@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using MaturaGenerator.Models.ViewModels;
 using MaturaGenerator.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,7 +26,7 @@ public class TestController(ITestService testService) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> History()
+    public async Task<IActionResult> History([FromQuery] ListFilterQuery filter)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId))
@@ -33,7 +34,7 @@ public class TestController(ITestService testService) : Controller
             return Challenge();
         }
 
-        var history = await testService.GetUserHistoryAsync(userId);
+        var history = await testService.GetPagedUserHistoryAsync(userId, filter);
         return View(history);
     }
 

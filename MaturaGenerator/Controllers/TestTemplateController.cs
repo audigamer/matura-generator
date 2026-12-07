@@ -10,8 +10,8 @@ public class TestTemplateController(
     ITestTemplateService testTemplateService,
     IProblemGroupService groupService) : Controller
 {
-    public async Task<IActionResult> Index() =>
-        View(await testTemplateService.GetAllAsync());
+    public async Task<IActionResult> Index([FromQuery] ListFilterQuery filter) =>
+        View(await testTemplateService.GetPagedAsync(filter));
 
     [HttpGet]
     [Authorize(Roles = IdentitySeeder.AdminRole)]

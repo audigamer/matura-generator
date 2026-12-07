@@ -6,6 +6,7 @@ namespace MaturaGenerator.Services;
 public interface ITestTemplateService
 {
     Task<List<TestTemplate>> GetAllAsync();
+    Task<PagedResult<TestTemplate>> GetPagedAsync(ListFilterQuery filter);
     Task<TestTemplate?> GetByIdWithDetailsAsync(int id);
     Task<TestTemplateViewModel> CreateEmptyViewModelAsync();
     Task<TestTemplateViewModel?> GetForEditAsync(int id);

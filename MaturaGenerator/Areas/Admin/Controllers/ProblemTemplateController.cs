@@ -14,8 +14,8 @@ public class ProblemTemplateController(
     IProblemGroupService groupService,
     IRuleEvaluator ruleEvaluator) : Controller
 {
-    public async Task<IActionResult> Index() =>
-        View(await templateService.GetAllTemplatesAsync());
+    public async Task<IActionResult> Index([FromQuery] ListFilterQuery filter) =>
+        View(await templateService.GetPagedTemplatesAsync(filter));
 
     [HttpGet]
     public async Task<IActionResult> Create()

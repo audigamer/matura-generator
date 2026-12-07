@@ -8,8 +8,8 @@ namespace MaturaGenerator.Controllers;
 
 public class ProblemGroupController(IProblemGroupService groupService) : Controller
 {
-    public async Task<IActionResult> Index() =>
-        View(await groupService.GetAllGroupsAsync());
+    public async Task<IActionResult> Index([FromQuery] ListFilterQuery filter) =>
+        View(await groupService.GetPagedGroupsAsync(filter));
 
     [HttpGet]
     [Authorize(Roles = IdentitySeeder.AdminRole)]

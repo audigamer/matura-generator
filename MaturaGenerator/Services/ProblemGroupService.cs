@@ -18,6 +18,35 @@ public class ProblemGroupService(MaturaDbContext context) : IProblemGroupService
             .ToListAsync();
     }
 
+    public async Task<PagedResult<ProblemGroup>> GetPagedGroupsAsync(ListFilterQuery filter)
+    {
+        var query = context.ProblemGroups
+            .AsNoTracking()
+            .Include(g => g.Templates)
+            .AsQueryable();
+
+        var search = filter.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(g => g.Name.Contains(search));
+        }
+
+        if (filter.MinGrade.HasValue)
+        {
+            query = query.Where(g => g.TargetGrade >= filter.MinGrade.Value);
+        }
+
+        if (filter.MaxGrade.HasValue)
+        {
+            query = query.Where(g => g.TargetGrade <= filter.MaxGrade.Value);
+        }
+
+        return await query
+            .OrderBy(g => g.TargetGrade)
+            .ThenBy(g => g.Name)
+            .ToPagedResultAsync(filter);
+    }
+
     public async Task<ProblemGroup?> GetGroupByIdAsync(int id)
     {
         return await context.ProblemGroups

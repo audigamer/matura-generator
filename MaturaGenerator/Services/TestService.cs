@@ -334,6 +334,7 @@ public class TestService(
                 SessionId = s.Id,
                 TestTemplateId = s.TestTemplateId,
                 Title = s.TestTemplate.Title,
+                TargetGrade = s.TestTemplate.TargetGrade,
                 Score = s.Score,
                 TotalQuestions = s.TotalQuestions,
                 AnsweredCount = s.AnsweredCount,
@@ -342,6 +343,46 @@ public class TestService(
                 FinishedAtUtc = s.FinishedAtUtc
             })
             .ToListAsync();
+    }
+
+    public async Task<PagedResult<TestHistoryItemViewModel>> GetPagedUserHistoryAsync(string userId, ListFilterQuery filter)
+    {
+        var query = context.TestSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId);
+
+        var search = filter.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(s => s.TestTemplate.Title.Contains(search));
+        }
+
+        if (filter.MinGrade.HasValue)
+        {
+            query = query.Where(s => s.TestTemplate.TargetGrade >= filter.MinGrade.Value);
+        }
+
+        if (filter.MaxGrade.HasValue)
+        {
+            query = query.Where(s => s.TestTemplate.TargetGrade <= filter.MaxGrade.Value);
+        }
+
+        return await query
+            .OrderByDescending(s => s.StartedAtUtc)
+            .Select(s => new TestHistoryItemViewModel
+            {
+                SessionId = s.Id,
+                TestTemplateId = s.TestTemplateId,
+                Title = s.TestTemplate.Title,
+                TargetGrade = s.TestTemplate.TargetGrade,
+                Score = s.Score,
+                TotalQuestions = s.TotalQuestions,
+                AnsweredCount = s.AnsweredCount,
+                Status = s.Status,
+                StartedAtUtc = s.StartedAtUtc,
+                FinishedAtUtc = s.FinishedAtUtc
+            })
+            .ToPagedResultAsync(filter);
     }
 
     public async Task<TestDetailsViewModel?> GetSessionDetailsAsync(Guid sessionId, string userId)

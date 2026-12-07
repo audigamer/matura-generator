@@ -19,6 +19,35 @@ public class TestTemplateService(
             .ToListAsync();
     }
 
+    public async Task<PagedResult<TestTemplate>> GetPagedAsync(ListFilterQuery filter)
+    {
+        var query = context.TestTemplates
+            .AsNoTracking()
+            .Include(t => t.Slots)
+                .ThenInclude(s => s.ProblemGroup)
+            .AsQueryable();
+
+        var search = filter.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(t => t.Title.Contains(search));
+        }
+
+        if (filter.MinGrade.HasValue)
+        {
+            query = query.Where(t => t.TargetGrade >= filter.MinGrade.Value);
+        }
+
+        if (filter.MaxGrade.HasValue)
+        {
+            query = query.Where(t => t.TargetGrade <= filter.MaxGrade.Value);
+        }
+
+        return await query
+            .OrderByDescending(t => t.CreatedAt)
+            .ToPagedResultAsync(filter);
+    }
+
     public async Task<TestTemplate?> GetByIdWithDetailsAsync(int id)
     {
         return await context.TestTemplates

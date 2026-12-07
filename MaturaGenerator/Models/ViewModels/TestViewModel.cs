@@ -64,6 +64,7 @@ public class TestHistoryItemViewModel
     public Guid SessionId { get; init; }
     public int TestTemplateId { get; init; }
     public string Title { get; init; } = string.Empty;
+    public int TargetGrade { get; init; }
     public int Score { get; init; }
     public int TotalQuestions { get; init; }
     public int AnsweredCount { get; init; }
