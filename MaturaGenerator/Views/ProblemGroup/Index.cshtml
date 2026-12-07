@@ -1,5 +1,5 @@
 @using MaturaGenerator.Data
-@model IEnumerable<MaturaGenerator.Models.ProblemGroup>
+@model MaturaGenerator.Models.ViewModels.PagedResult<MaturaGenerator.Models.ProblemGroup>
 
 @{
     ViewData["Title"] = "Упражни";
@@ -14,7 +14,17 @@
     }
 </div>
 
+<partial name="_FilterBarPartial" model="Model" />
+
 <div class="card shadow-sm border-0">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body text-center py-5 text-muted">
+            Няма намерени групи по зададените критерии.
+        </div>
+    }
+    else
+    {
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -27,7 +37,7 @@
             </tr>
             </thead>
             <tbody>
-            @foreach (var group in Model)
+            @foreach (var group in Model.Items)
             {
                 <tr>
                     <td class="fw-semibold ps-4">@group.Name</td>
@@ -65,4 +75,7 @@
             </tbody>
         </table>
     </div>
+    }
 </div>
+
+<partial name="_PaginationPartial" model="Model" />

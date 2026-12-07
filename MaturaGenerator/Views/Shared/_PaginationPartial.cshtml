@@ -1,0 +1,86 @@
+@model MaturaGenerator.Models.ViewModels.IPagedMetadata
+
+@if (Model.TotalCount > 0)
+{
+    int startItem = ((Model.Page - 1) * Model.PageSize) + 1;
+    int endItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+
+    int windowStart = Math.Max(1, Model.Page - 2);
+    int windowEnd = Math.Min(Model.TotalPages, Model.Page + 2);
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3">
+        <div class="text-muted small">
+            Показани <strong>@startItem–@endItem</strong> от <strong>@Model.TotalCount</strong> записа
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Странициране">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-route-Page="@(Model.Page - 1)"
+                           asp-route-Search="@Model.Search"
+                           asp-route-MinGrade="@Model.MinGrade"
+                           asp-route-MaxGrade="@Model.MaxGrade"
+                           aria-label="Предишна">
+                            &laquo;
+                        </a>
+                    </li>
+
+                    @if (windowStart > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link"
+                               asp-route-Page="1"
+                               asp-route-Search="@Model.Search"
+                               asp-route-MinGrade="@Model.MinGrade"
+                               asp-route-MaxGrade="@Model.MaxGrade">1</a>
+                        </li>
+                        @if (windowStart > 2)
+                        {
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        }
+                    }
+
+                    @for (int i = windowStart; i <= windowEnd; i++)
+                    {
+                        <li class="page-item @(i == Model.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-route-Page="@i"
+                               asp-route-Search="@Model.Search"
+                               asp-route-MinGrade="@Model.MinGrade"
+                               asp-route-MaxGrade="@Model.MaxGrade">@i</a>
+                        </li>
+                    }
+
+                    @if (windowEnd < Model.TotalPages)
+                    {
+                        @if (windowEnd < Model.TotalPages - 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        }
+                        <li class="page-item">
+                            <a class="page-link"
+                               asp-route-Page="@Model.TotalPages"
+                               asp-route-Search="@Model.Search"
+                               asp-route-MinGrade="@Model.MinGrade"
+                               asp-route-MaxGrade="@Model.MaxGrade">@Model.TotalPages</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-route-Page="@(Model.Page + 1)"
+                           asp-route-Search="@Model.Search"
+                           asp-route-MinGrade="@Model.MinGrade"
+                           asp-route-MaxGrade="@Model.MaxGrade"
+                           aria-label="Следваща">
+                            &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

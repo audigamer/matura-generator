@@ -1,0 +1,54 @@
+@model MaturaGenerator.Models.ViewModels.IPagedMetadata
+
+@{
+    bool hasFilters = !string.IsNullOrWhiteSpace(Model.Search)
+                      || Model.MinGrade.HasValue
+                      || Model.MaxGrade.HasValue;
+}
+
+<form method="get" class="card shadow-sm border-0 mb-3">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="filterSearch" class="form-label small text-muted mb-1">Търсене по име</label>
+                <input id="filterSearch"
+                       type="text"
+                       name="Search"
+                       value="@Model.Search"
+                       class="form-control"
+                       placeholder="Въведете име или заглавие..." />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterMinGrade" class="form-label small text-muted mb-1">Мин. клас</label>
+                <input id="filterMinGrade"
+                       type="number"
+                       name="MinGrade"
+                       value="@Model.MinGrade"
+                       min="1"
+                       max="12"
+                       class="form-control"
+                       placeholder="1" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterMaxGrade" class="form-label small text-muted mb-1">Макс. клас</label>
+                <input id="filterMaxGrade"
+                       type="number"
+                       name="MaxGrade"
+                       value="@Model.MaxGrade"
+                       min="1"
+                       max="12"
+                       class="form-control"
+                       placeholder="12" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="bi bi-search me-1"></i> Търси
+                </button>
+                @if (hasFilters)
+                {
+                    <a href="@Context.Request.Path" class="btn btn-outline-secondary">Изчисти</a>
+                }
+            </div>
+        </div>
+    </div>
+</form>

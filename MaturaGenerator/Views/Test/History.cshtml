@@ -1,5 +1,5 @@
 @using MaturaGenerator.Models
-@model IEnumerable<MaturaGenerator.Models.ViewModels.TestHistoryItemViewModel>
+@model MaturaGenerator.Models.ViewModels.PagedResult<MaturaGenerator.Models.ViewModels.TestHistoryItemViewModel>
 
 @{
     ViewData["Title"] = "Моите резултати";
@@ -10,11 +10,20 @@
     <a asp-controller="TestTemplate" asp-action="Index" class="btn btn-primary">Към тестовете</a>
 </div>
 
+<partial name="_FilterBarPartial" model="Model" />
+
 <div class="card shadow-sm border-0">
-    @if (!Model.Any())
+    @if (Model.Items.Count == 0)
     {
         <div class="card-body text-center py-5 text-muted">
-            Все още нямате решени тестове.
+            @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.MinGrade.HasValue || Model.MaxGrade.HasValue)
+            {
+                <span>Няма намерени резултати по зададените критерии.</span>
+            }
+            else
+            {
+                <span>Все още нямате решени тестове.</span>
+            }
         </div>
     }
     else
@@ -24,6 +33,7 @@
                 <thead class="table-light">
                 <tr>
                     <th scope="col" class="py-3 ps-4">Тест</th>
+                    <th scope="col" class="py-3">Клас</th>
                     <th scope="col" class="py-3">Резултат</th>
                     <th scope="col" class="py-3">Статус</th>
                     <th scope="col" class="py-3">Дата</th>
@@ -31,7 +41,7 @@
                 </tr>
                 </thead>
                 <tbody>
-                @foreach (var item in Model)
+                @foreach (var item in Model.Items)
                 {
                     var badgeClass = item.Status switch
                     {
@@ -48,6 +58,11 @@
 
                     <tr>
                         <td class="fw-semibold ps-4">@item.Title</td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                @item.TargetGrade клас
+                            </span>
+                        </td>
                         <td>
                             <span class="fw-bold text-primary">@item.Score / @item.TotalQuestions</span>
                             <small class="text-muted ms-1">(@item.AnsweredCount оценени)</small>
@@ -67,3 +82,5 @@
         </div>
     }
 </div>
+
+<partial name="_PaginationPartial" model="Model" />

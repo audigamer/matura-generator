@@ -1,4 +1,4 @@
-@model IEnumerable<MaturaGenerator.Models.ProblemTemplate>
+@model MaturaGenerator.Models.ViewModels.PagedResult<MaturaGenerator.Models.ProblemTemplate>
 
 @{
     ViewData["Title"] = "Шаблони за задачи";
@@ -11,7 +11,17 @@
     </a>
 </div>
 
+<partial name="~/Views/Shared/_FilterBarPartial.cshtml" model="Model" />
+
 <div class="card shadow-sm border-0">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body text-center py-5 text-muted">
+            Няма намерени шаблони по зададените критерии.
+        </div>
+    }
+    else
+    {
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -24,7 +34,7 @@
             </tr>
             </thead>
             <tbody>
-            @foreach (var item in Model)
+            @foreach (var item in Model.Items)
             {
                 <tr>
                     <td class="fw-semibold ps-4">
@@ -65,4 +75,7 @@
             </tbody>
         </table>
     </div>
+    }
 </div>
+
+<partial name="~/Views/Shared/_PaginationPartial.cshtml" model="Model" />
