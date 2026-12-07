@@ -59,6 +59,15 @@ public class MathSimplifier : IMathVisitor<MathNode, object?>
         switch (node.Op)
         {
             case BinaryOperator.Add:
+                // 0 + b => b, a + 0 => a
+                if (left is NumberNode { IsZero: true })
+                {
+                    return right;
+                }
+                if (right is NumberNode { IsZero: true })
+                {
+                    return left;
+                }
                 // a + (-b) => a - b
                 if (right is NumberNode numR && numR.IsNegative)
                 {
@@ -71,6 +80,15 @@ public class MathSimplifier : IMathVisitor<MathNode, object?>
                 break;
 
             case BinaryOperator.Subtract:
+                // a - 0 => a, 0 - b => -b
+                if (right is NumberNode { IsZero: true })
+                {
+                    return left;
+                }
+                if (left is NumberNode { IsZero: true })
+                {
+                    return Simplify(new UnaryOpNode(UnaryOperator.Negate, right));
+                }
                 // a - (-b) => a + b
                 if (right is NumberNode numSubR && numSubR.IsNegative)
                 {

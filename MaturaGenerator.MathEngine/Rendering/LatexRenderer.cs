@@ -172,12 +172,11 @@ public class LatexRenderer : IMathVisitor<string, int>
         // - number and paren e.g. 2(x + 1)
         // \cdot for:
         // - number and number e.g. 2 \cdot 3
-        bool leftHasParens = leftStr.EndsWith(')');
         bool rightHasParens = rightStr.StartsWith('(');
         bool rightIsVariable = right is VariableNode;
 
         string combined;
-        if (leftHasParens || rightHasParens || rightIsVariable)
+        if (rightHasParens || rightIsVariable)
         {
             combined = $"{leftStr}{rightStr}";
         }
