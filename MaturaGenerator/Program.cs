@@ -84,5 +84,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 await IdentitySeeder.SeedAsync(app.Services);
+await DataSeeder.SeedAsync(app.Services);
 
 app.Run();
